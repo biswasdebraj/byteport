@@ -325,6 +325,14 @@ function clean_name(string $name): string
     if (!mb_check_encoding($name, 'UTF-8')) {
         $name = mb_convert_encoding($name, 'UTF-8', 'Windows-1252');
     }
+    // Names saved from a URL ("Leave%20Form.pdf"): decode when that is clearly what happened
+    // (no real spaces, at least one %20, and the result is valid UTF-8).
+    if (!str_contains($name, ' ') && stripos($name, '%20') !== false) {
+        $dec = rawurldecode($name);
+        if (mb_check_encoding($dec, 'UTF-8')) {
+            $name = $dec;
+        }
+    }
     $name = trim((string)preg_replace('/[\x00-\x1F\x7F\/\\\\:*?"<>|]+/u', ' ', $name));
     $name = preg_replace('/\s{2,}/u', ' ', $name);
     $name = rtrim($name, '. ');
