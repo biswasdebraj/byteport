@@ -9,6 +9,7 @@ $v    = (string)max(array_map('filemtime', glob(__DIR__ . '/assets/*.{js,css}', 
 layout_head('IIT Kharagpur ' . $site['title'], '', $v, ['assets/explorer.css']);
 ?>
 <body class="app">
+<?php layout_boot(''); ?>
 <?php layout_notice(); ?>
 
   <main class="xp-host">

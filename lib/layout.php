@@ -68,6 +68,24 @@ function layout_masthead(string $base, bool $admin = false, string $right = ''):
 <?php
 }
 
+/** First-load screen (logo, name, spinner); BP.bootDone() fades it out once the Explorer has its first data. */
+function layout_boot(string $base): void
+{
+    $site = site();
+    $logo = logo_url($base);
+    ?>
+  <div class="boot" id="boot" role="status" aria-live="polite">
+    <div class="boot-card">
+      <?php if ($logo): ?><img src="<?= h($logo) ?>" alt="" class="boot-logo" onerror="this.remove()"><?php endif; ?>
+      <strong><?= h($site['title']) ?></strong>
+      <span class="boot-spin" aria-hidden="true"></span>
+      <span class="boot-text">Loading…</span>
+    </div>
+  </div>
+  <noscript><style>#boot { display: none; }</style></noscript>
+<?php
+}
+
 function layout_notice(): void
 {
     $notice = site()['notice'];

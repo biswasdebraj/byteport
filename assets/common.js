@@ -420,6 +420,15 @@
     });
   };
 
+  // ---------- first-load screen ----------
+  BP.bootDone = () => {
+    const b = document.getElementById('boot');
+    if (!b || b.classList.contains('out')) return;
+    b.classList.add('out');
+    setTimeout(() => b.remove(), 300);
+  };
+  setTimeout(BP.bootDone, 20000);   // never leave it up if something goes wrong
+
   // ---------- theme: auto (by time of day) / light / dark ----------
   const THEME_KEY = 'swrepo-theme';
   const isNight = () => { const h = new Date().getHours(); return h < 6 || h >= 18; };

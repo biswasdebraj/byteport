@@ -224,3 +224,23 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .brand img { width: 38px; height: 38px; }
   .brand-text strong { font-size: 16px; }
 }
+
+/* ---------- first-load screen ---------- */
+.boot {
+  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
+  background: var(--paper); transition: opacity .25s ease, visibility .25s;
+}
+.boot.out { opacity: 0; visibility: hidden; pointer-events: none; }
+.boot-card { display: grid; justify-items: center; gap: 12px; color: var(--ink); text-align: center; padding: 24px; }
+.boot-logo { width: 72px; height: 72px; object-fit: contain; }
+.boot-card strong { font-size: 18px; font-weight: 600; }
+.boot-spin {
+  width: 30px; height: 30px; border-radius: 50%; margin-top: 6px;
+  border: 3px solid color-mix(in srgb, var(--accent) 20%, transparent); border-top-color: var(--accent);
+  opacity: 0; animation: boot-spin .8s linear infinite, boot-show .2s ease .25s forwards;
+}
+.boot-text { font-size: 13px; color: var(--muted); opacity: 0; animation: boot-show .2s ease .25s forwards; }
+/* fast loads: the screen only covers the empty frame; the spinner fades in if loading takes a moment */
+@keyframes boot-spin { to { transform: rotate(360deg); } }
+@keyframes boot-show { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .boot-spin { animation: boot-show .2s .25s forwards; border-top-color: var(--accent); } }

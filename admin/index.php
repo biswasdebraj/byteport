@@ -51,6 +51,7 @@ layout_head($site['title'] . ' · Admin', '../', $v, ['assets/explorer.css', 'as
   </script>
 
 <?php else: ?>
+<?php layout_boot('../'); ?>
 <?php layout_masthead('../', true, '
       <a class="btn ghost" href="../" target="_blank" rel="noopener" id="public-link"></a>
       <button class="btn ghost" id="btn-categories"></button>

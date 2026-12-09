@@ -156,6 +156,7 @@
         st.data = null; st.items = [];
         $scroll.innerHTML = `<div class="xp-empty">${msi('warning')}<strong>This folder can't be opened</strong><span>${esc(e.message || '')}</span><button class="btn" data-act="home">Go to ${esc(o.homeName)}</button></div>`;
         renderStatus(); renderPane();
+        BP.bootDone();
         return;
       }
       if (seq !== st.seq) return;
@@ -167,6 +168,7 @@
       if (r.kind === 'folder' && data.trail) data.trail.slice(1, -1).forEach((t) => expanded.add(t.id));
       if (r.kind === 'folder' && r.id) prefs.homeShut = false;
       renderAll();
+      BP.bootDone();
       o.onLoad?.(api);
     }
 
