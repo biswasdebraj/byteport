@@ -44,6 +44,7 @@ New uploads get a SHA-256 checksum automatically. Files added before checksums e
 
 The **settings** button in the masthead edits:
 
+- **Logo**: upload a PNG, JPG, WebP, GIF or SVG (up to 2 MB; square works best). It becomes the browser-tab icon and appears in the details pane at Home, in the footer and on the admin header. It takes effect as soon as it's uploaded. **Remove** goes back to the built-in logo in `assets/img/`, if there is one. An optional white badge keeps dark logos visible on the dark-blue admin header.
 - **Title** and **organisation line**: shown in the details pane at Home and in the footer
 - **Notice**: the banner at the top of the public page (leave empty to hide it)
 - **Contact** and **Copyright**: shown in the footer

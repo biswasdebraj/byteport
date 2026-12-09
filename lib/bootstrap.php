@@ -152,7 +152,7 @@ function cat_icons(): array
 function ui_icons(): array
 {
     return [
-        'brightness_auto', 'light_mode', 'dark_mode', 'code',
+        'brightness_auto', 'light_mode', 'dark_mode', 'code', 'upload', 'image',
         'arrow_back', 'arrow_forward', 'arrow_upward', 'arrow_downward', 'refresh', 'search', 'close', 'home',
         'schedule', 'chevron_right', 'expand_more', 'menu', 'more_horiz', 'folder_zip', 'visibility', 'link',
         'info', 'qr_code_2', 'content_copy', 'select_all', 'deselect', 'sort', 'check', 'grid_view', 'view_cozy',
@@ -221,6 +221,48 @@ function site(): array
         $site[$k] = setting('site_' . $k, $v);
     }
     return $site;
+}
+
+// ---------------------------------------------------------------------------
+// Site logo: one uploaded in Site settings (storage/logo.*), else an optional bundled file in assets/img
+// ---------------------------------------------------------------------------
+
+const BP_LOGO_TYPES = ['png' => 'image/png', 'jpg' => 'image/jpeg', 'webp' => 'image/webp', 'gif' => 'image/gif', 'svg' => 'image/svg+xml'];
+const BP_LOGO_MAX   = 2 * 1024 * 1024;
+
+/** The uploaded logo: ['path' => ..., 'mime' => ...], or null. */
+function site_logo_file(): ?array
+{
+    $f = (string)setting('site_logo', '');
+    $ext = pathinfo($f, PATHINFO_EXTENSION);
+    if ($f === '' || !isset(BP_LOGO_TYPES[$ext]) || !is_file(BP_STORAGE . '/' . $f)) {
+        return null;
+    }
+    return ['path' => BP_STORAGE . '/' . $f, 'mime' => BP_LOGO_TYPES[$ext]];
+}
+
+/**
+ * URL of the logo, relative to $base ('' or '../'), or null when there is none.
+ * $onDark: for the dark-blue admin header (the bundled fallback has a white version).
+ */
+function logo_url(string $base, bool $onDark = false): ?string
+{
+    if (site_logo_file()) {
+        return $base . 'api.php?a=logo&v=' . rawurlencode((string)setting('site_logo_v', '1'));
+    }
+    $f = $onDark ? 'iit-logo-white.png' : 'iit-logo.svg';
+    return is_file(BP_ROOT . '/assets/img/' . $f) ? $base . 'assets/img/' . $f : null;
+}
+
+/** <img> for the dark header: an uploaded logo sits on a light badge unless that is turned off. */
+function logo_img_dark(string $base): string
+{
+    $url = logo_url($base, true);
+    if ($url === null) {
+        return '';
+    }
+    $badge = site_logo_file() && setting('site_logo_badge', '1') === '1';
+    return '<img src="' . h($url) . '" alt="" class="site-logo' . ($badge ? ' badge' : '') . '" onerror="this.remove()">';
 }
 
 function h(?string $s): string

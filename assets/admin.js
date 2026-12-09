@@ -418,12 +418,78 @@
   }
 
   // ---------- site settings / password / logout ----------
+  // logo: uploaded straight away (multipart), independent of the Save button
+  async function logoRequest(action, body) {
+    const r = await fetch(`api.php?a=${action}`, { method: 'POST', headers: { 'X-CSRF': CFG.csrf }, body });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || r.statusText);
+    return d;
+  }
+  function wireLogoField(m, logo) {
+    const box = m.querySelector('.logo-field');
+    const paint = () => {
+      box.querySelector('.logo-prev').innerHTML = logo.url
+        ? `<img src="${esc(logo.url)}" alt="Current logo">` : `<span class="logo-none">${msi('image')}No logo</span>`;
+      box.querySelector('.logo-dark').classList.toggle('badge', logo.custom && logo.badge);
+      box.querySelector('.logo-dark').innerHTML = logo.url ? `<img src="${esc(logo.url)}" alt="">` : '';
+      box.querySelector('[data-logo-remove]').hidden = !logo.custom;
+      box.querySelector('.logo-badge').hidden = !logo.custom;
+      box.querySelector('#s-badge').checked = logo.badge;
+      box.querySelector('.logo-src').textContent = logo.custom ? 'Uploaded logo' : logo.url ? 'Built-in logo (assets/img)' : 'No logo set';
+    };
+    const input = box.querySelector('input[type=file]');
+    box.querySelector('[data-logo-pick]').onclick = () => input.click();
+    const err = (t) => { box.querySelector('.logo-err').textContent = t || ''; };
+    input.onchange = async () => {
+      const f = input.files[0]; input.value = '';
+      if (!f) return;
+      err();
+      if (f.size > 2 * 1024 * 1024) return err('The logo must be 2 MB or smaller.');
+      const fd = new FormData(); fd.append('logo', f);
+      try {
+        const d = await logoRequest('logo_upload', fd);
+        Object.assign(logo, { url: d.url, custom: true }); paint(); m.logoChanged = true;
+        BP.toast('Logo updated');
+      } catch (e) { err(e.message); }
+    };
+    box.querySelector('[data-logo-remove]').onclick = async () => {
+      err();
+      try {
+        const d = await logoRequest('logo_remove', new URLSearchParams());
+        Object.assign(logo, { url: d.url, custom: false }); paint(); m.logoChanged = true;
+        BP.toast('Logo removed');
+      } catch (e) { err(e.message); }
+    };
+    box.querySelector('#s-badge').onchange = async (e) => {
+      logo.badge = e.target.checked; paint(); m.logoChanged = true;
+      try { await api('logo_badge', { on: logo.badge ? '1' : '0' }); } catch (x) { err(x.message); }
+    };
+    paint();
+  }
+
   $('btn-settings').onclick = async () => {
-    const { site } = await api('stats');
-    formDialog({
+    const { site, logo } = await api('stats');
+    const m = formDialog({
       title: 'Site settings',
       cls: 'medium',
       fields: `
+        <div class="field logo-field"><label>Logo</label>
+          <div class="help">Used as the browser-tab icon, in the details pane at Home, in the footer and on the admin header. PNG, JPG, WebP, GIF or SVG, up to 2 MB; a square image works best.</div>
+          <div class="logo-row">
+            <div class="logo-prev"></div>
+            <div class="logo-dark" title="How it looks on the admin header"></div>
+            <div class="logo-actions">
+              <div class="logo-src"></div>
+              <div class="logo-btns">
+                <button type="button" class="btn" data-logo-pick>${msi('upload')}Upload logo…</button>
+                <button type="button" class="btn ghost" data-logo-remove>${msi('delete')}Remove</button>
+              </div>
+              <label class="logo-badge check"><input type="checkbox" id="s-badge"> White badge behind the logo on the dark header</label>
+            </div>
+          </div>
+          <input type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.svg,image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden>
+          <p class="error-text logo-err"></p>
+        </div>
         <div class="field"><label for="s-title">Repository name</label><input id="s-title" required maxlength="120" value="${esc(site.title)}"></div>
         <div class="field"><label for="s-org">Organisation line</label><input id="s-org" maxlength="160" value="${esc(site.org)}"></div>
         <div class="field"><label for="s-notice">Notice banner</label><div class="help">Shown under the header on every page. Leave empty to hide it.</div>
@@ -439,6 +505,10 @@
         location.reload();
       },
     });
+    wireLogoField(m, logo);
+    // a new logo takes effect everywhere after a reload, even if the dialog is just closed
+    new MutationObserver((_, obs) => { if (!m.isConnected) { obs.disconnect(); if (m.logoChanged) location.reload(); } })
+      .observe(document.body, { childList: true, subtree: true });
   };
 
   $('btn-password').onclick = () => formDialog({
@@ -573,7 +643,7 @@
       if (!d) return '';
       if (r.kind === 'folder' && r.id === 0) {
         const t = d.totals || {};
-        return `<div class="xpn-preview home"><img src="${PUBLIC}assets/img/iit-logo.svg" alt="" onerror="this.parentNode.remove()"></div>
+        return `${CFG.logo ? `<div class="xpn-preview home"><img src="${esc(CFG.logo)}" alt="" onerror="this.parentNode.remove()"></div>` : ''}
           <h3 class="xpn-title">${esc(CFG.title)}</h3><div class="xpn-type">Administrator view</div>
           <dl class="xpn-props"><dt>Files</dt><dd>${(t.files || 0).toLocaleString()}</dd><dt>Total size</dt><dd>${size(t.size || 0)}</dd></dl>
           <div class="xpn-tips"><h4>${msi('info')}Shortcuts</h4><ul>

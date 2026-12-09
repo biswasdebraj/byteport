@@ -75,7 +75,7 @@
       if (!d) return '';
       if (r.kind === 'folder' && r.id === 0) {
         const t = d.totals || {};
-        return `<div class="xpn-preview home"><img src="assets/img/iit-logo.svg" alt="" onerror="this.parentNode.remove()"></div>
+        return `${CFG.logo ? `<div class="xpn-preview home"><img src="${esc(CFG.logo)}" alt="" onerror="this.parentNode.remove()"></div>` : ''}
           <h3 class="xpn-title">${esc(CFG.title)}</h3><div class="xpn-type">${esc(CFG.org)}</div>
           <dl class="xpn-props"><dt>Files</dt><dd>${(t.files || 0).toLocaleString()}</dd><dt>Total size</dt><dd>${size(t.size || 0)}</dd>
             ${t.updated_at ? `<dt>Last update</dt><dd>${esc(BP.dateTime(t.updated_at))}</dd>` : ''}</dl>

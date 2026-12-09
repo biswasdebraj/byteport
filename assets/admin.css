@@ -13,7 +13,7 @@
   background: var(--navy-deep); color: #fff; padding: 16px 22px;
   border-bottom: 3px solid var(--gold);
 }
-.auth-head img { width: 42px; height: 42px; }
+.auth-head img { width: 42px; height: 42px; object-fit: contain; }
 .auth-head div { display: grid; line-height: 1.25; }
 .auth-head strong { font-size: 16px; }
 .auth-head span { font-size: 12.5px; color: rgba(255,255,255,.72); }
@@ -159,3 +159,21 @@
 
 /* admin masthead: icons only on narrower screens */
 @media (max-width: 1440px) { .masthead .btn .hide-sm { display: none; } .masthead .btn { padding: 0 9px; } }
+
+/* ---------- site settings: logo ---------- */
+.logo-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 6px; }
+.logo-prev, .logo-dark { width: 72px; height: 72px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+.logo-prev { border: 1px dashed var(--line); background: var(--card); }
+.logo-dark { background: #13315c; }
+.logo-dark:empty { display: none; }
+.logo-prev img, .logo-dark img { max-width: 56px; max-height: 56px; object-fit: contain; }
+.logo-dark.badge img { background: #fff; border-radius: 9px; padding: 4px; max-width: 48px; max-height: 48px; }
+.logo-none { display: grid; justify-items: center; gap: 2px; font-size: 11px; color: var(--muted); }
+.logo-none .msi { font-size: 24px; }
+.logo-actions { display: grid; gap: 8px; min-width: 0; flex: 1; }
+.logo-src { font-size: 13px; color: var(--muted); }
+.logo-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.logo-btns .btn .msi { font-size: 18px; margin-right: 4px; }
+.field .logo-badge { display: flex; align-items: center; justify-content: flex-start; gap: 8px; font-size: 13px; font-weight: 400; margin: 0; text-align: left; }
+.field .logo-badge input { width: auto; height: auto; margin: 0; flex: none; }
+.field .logo-badge[hidden] { display: none; }

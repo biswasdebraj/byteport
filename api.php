@@ -119,6 +119,20 @@ switch ($action) {
         $zip->send('IITKGP-selected-' . date('Ymd-His') . '.zip');
         exit;
 
+    case 'logo':
+        $logo = site_logo_file();
+        if (!$logo) {
+            http_response_code(404);
+            exit;
+        }
+        header('Content-Type: ' . $logo['mime']);
+        header('Content-Length: ' . filesize($logo['path']));
+        header('Cache-Control: public, max-age=31536000, immutable');   // the URL carries a version
+        header('X-Content-Type-Options: nosniff');
+        header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox");
+        readfile($logo['path']);
+        exit;
+
     case 'info':
         json_out(['site' => site(), 'url' => lan_base_url()]);
 

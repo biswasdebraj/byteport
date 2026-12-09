@@ -429,7 +429,7 @@ body.app .footer .wrap { padding-top: 10px; padding-bottom: 10px; }
 .msi-off .xpn-preview .ft .ft-ext { font-size: 18px; }
 .xpn-preview.img { height: auto; min-height: 120px; padding: 8px; background: repeating-conic-gradient(var(--xp-field) 0 25%, var(--xp-bg) 0 50%) 0 0 / 16px 16px; }
 .xpn-preview.img img { max-width: 100%; max-height: 240px; border-radius: 6px; display: block; }
-.xpn-preview.home img { width: 84px; height: 84px; }
+.xpn-preview.home img { width: 84px; height: 84px; object-fit: contain; }
 .xpn-preview.stack { position: relative; }
 .xpn-preview.stack > span { position: absolute; }
 .xpn-preview.stack > span:nth-child(1) { transform: translate(-22px, 8px) rotate(-8deg); }

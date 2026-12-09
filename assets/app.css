@@ -62,7 +62,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .masthead .wrap { display: flex; align-items: center; gap: 16px; height: 72px; }
 .brand { display: flex; align-items: center; gap: 14px; text-decoration: none; color: #fff; min-width: 0; }
-.brand img { width: 46px; height: 46px; flex: none; }
+.brand img { width: 46px; height: 46px; flex: none; object-fit: contain; }
+.site-logo.badge { background: #fff; border-radius: 10px; padding: 4px; box-sizing: border-box; }
 .brand-text { display: grid; line-height: 1.25; min-width: 0; }
 .brand-text strong { font-size: 19px; font-weight: 650; letter-spacing: -0.005em; }
 .brand-text > span { font-size: 13px; line-height: 1.4; color: rgba(255,255,255,.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -210,6 +211,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .footer .links a:hover { text-decoration: underline; text-underline-offset: 2px; }
 .footer .links svg { width: 13px; height: 13px; }
 .footer .links svg.gh { width: 15px; height: 15px; }
+.foot-brand { display: inline-flex; align-items: center; flex-wrap: wrap; }
+.foot-logo { width: 20px; height: 20px; object-fit: contain; margin-right: 8px; }
 .foot-brand strong { color: var(--ink); font-weight: 600; }
 .foot-brand .dot { margin: 0 8px; color: var(--faint); }
 

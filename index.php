@@ -18,7 +18,7 @@ layout_head('IIT Kharagpur ' . $site['title'], '', $v, ['assets/explorer.css']);
 <?php layout_footer(); ?>
 
   <script>window.BP_CONFIG = <?= json_encode([
-      'url' => lan_base_url(), 'home' => 'Home', 'title' => $site['title'], 'org' => $site['org'],
+      'url' => lan_base_url(), 'home' => 'Home', 'title' => $site['title'], 'org' => $site['org'], 'logo' => logo_url(''),
   ], JSON_UNESCAPED_SLASHES) ?>;</script>
   <script src="assets/vendor/qrcode.js"></script>
   <script src="assets/common.js?v=<?= $v ?>"></script>

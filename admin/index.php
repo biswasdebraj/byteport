@@ -15,7 +15,7 @@ layout_head($site['title'] . ' · Admin', '../', $v, ['assets/explorer.css', 'as
   <div class="auth">
     <form class="auth-card" id="auth-form" data-mode="<?= $mode ?>">
       <div class="auth-head">
-        <img src="../assets/img/iit-logo-white.png" alt="" onerror="this.remove()">
+        <?= logo_img_dark('../') ?>
         <div><strong><?= h($site['title']) ?></strong><span><?= h($site['org']) ?></span></div>
       </div>
       <div class="auth-body">
@@ -64,7 +64,7 @@ layout_head($site['title'] . ' · Admin', '../', $v, ['assets/explorer.css', 'as
     <input type="file" id="pick-folder" webkitdirectory multiple hidden>
   </main>
 
-<?php layout_footer(false); ?>
+<?php layout_footer(false, '../'); ?>
 
   <div class="dropzone" id="dropzone" hidden><div>Drop to upload into <strong id="drop-target"></strong></div></div>
 
@@ -82,7 +82,7 @@ layout_head($site['title'] . ' · Admin', '../', $v, ['assets/explorer.css', 'as
 
   <script>window.BP_CONFIG = { csrf: <?= json_encode($_SESSION['csrf']) ?>, chunk: <?= BP_CHUNK_SIZE ?>, url: <?= json_encode(lan_base_url()) ?>,
     icons: <?= json_encode(cat_icons()) ?>, defaultIcon: <?= json_encode(BP_DEFAULT_CAT_ICON) ?>,
-    title: <?= json_encode($site['title']) ?>, org: <?= json_encode($site['org']) ?> };</script>
+    title: <?= json_encode($site['title']) ?>, org: <?= json_encode($site['org']) ?>, logo: <?= json_encode(logo_url('../')) ?> };</script>
   <script src="../assets/vendor/qrcode.js"></script>
   <script src="../assets/common.js?v=<?= $v ?>"></script>
   <script src="../assets/explorer.js?v=<?= $v ?>"></script>

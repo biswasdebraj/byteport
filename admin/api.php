@@ -111,6 +111,7 @@ switch ($action) {
             'disk_total'=> (int)@disk_total_space(BP_FILES),
             'url'       => lan_base_url(),
             'site'      => site(),
+            'logo'      => ['url' => logo_url('../'), 'custom' => site_logo_file() !== null, 'badge' => setting('site_logo_badge', '1') === '1'],
             'missing_sha' => (int)db()->query("SELECT COUNT(*) FROM files WHERE sha256 = ''")->fetchColumn(),
         ]);
 
@@ -289,6 +290,51 @@ switch ($action) {
                 set_setting('site_' . $k, mb_substr(trim((string)param($k)), 0, $max));
             }
         }
+        json_out(['ok' => true]);
+
+    case 'logo_upload':
+        $up = $_FILES['logo'] ?? null;
+        if (!$up || ($up['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            fail('No image received.');
+        }
+        if ($up['size'] > BP_LOGO_MAX) {
+            fail('The logo must be 2 MB or smaller.');
+        }
+        $ext = strtolower(pathinfo((string)$up['name'], PATHINFO_EXTENSION));
+        $ext = $ext === 'jpeg' ? 'jpg' : $ext;
+        if (!isset(BP_LOGO_TYPES[$ext])) {
+            fail('Use a PNG, JPG, WebP, GIF or SVG image.');
+        }
+        if ($ext === 'svg') {
+            $head = (string)file_get_contents($up['tmp_name'], false, null, 0, 4096);
+            if (!preg_match('/<svg[\s>]/i', $head)) {
+                fail('That file is not a valid SVG image.');
+            }
+        } else {
+            $info = @getimagesize($up['tmp_name']);
+            if (!$info || ($info['mime'] ?? '') !== BP_LOGO_TYPES[$ext]) {
+                fail('That file is not a valid ' . strtoupper($ext) . ' image.');
+            }
+        }
+        foreach (glob(BP_STORAGE . '/logo.*') ?: [] as $old) {
+            @unlink($old);
+        }
+        if (!move_uploaded_file($up['tmp_name'], BP_STORAGE . '/logo.' . $ext)) {
+            fail('Could not save the logo.', 500);
+        }
+        set_setting('site_logo', 'logo.' . $ext);
+        set_setting('site_logo_v', (string)time());
+        json_out(['ok' => true, 'url' => logo_url('../')]);
+
+    case 'logo_remove':
+        foreach (glob(BP_STORAGE . '/logo.*') ?: [] as $old) {
+            @unlink($old);
+        }
+        set_setting('site_logo', '');
+        json_out(['ok' => true, 'url' => logo_url('../')]);
+
+    case 'logo_badge':
+        set_setting('site_logo_badge', param('on') === '1' ? '1' : '0');
         json_out(['ok' => true]);
 
     // ---- folders ----------------------------------------------------------

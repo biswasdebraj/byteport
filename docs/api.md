@@ -10,6 +10,7 @@ All responses are JSON unless noted. Errors return a non-2xx status and `{"error
 | `GET api.php?a=tree` | `folders` (id, parent_id, name, category_id, kids) and `categories` |
 | `GET api.php?a=recent` | `files`: the 60 newest files, with their folder path |
 | `GET api.php?a=search&q=<text>&folder=<id>` | `files` and `folders` matching the name (or a file's description) inside `folder` and its subfolders. `q` needs at least 2 characters. |
+| `GET api.php?a=logo` | The uploaded site logo (404 if none) |
 | `GET api.php?a=info` | `site` (texts) and `url` (the network address) |
 | `GET dl/<id>/<filename>` | The file, as an attachment. Supports `Range`. Same as `api.php?a=download&id=<id>`. |
 | `GET api.php?a=raw&id=<id>` | The file inline, for previews (images, PDF, audio, video, text) |
@@ -47,6 +48,7 @@ curl -o pick.zip -d "files=12,13&folders=4" "http://10.0.0.5/BytePort/api.php?a=
 | Upload | `upload_status`, `upload_chunk` (raw body, `key`, `offset`), `upload_finish` (`key`, `size`, `name`, `folder`), `upload_cancel` |
 | Folders and files | `mkdir`, `ensure_path`, `rename`, `describe`, `move`, `delete` |
 | Categories | `categories`, `category_save` (`id?`, `name`, `icon`), `category_delete`, `set_category` |
+| Logo | `logo_upload` (multipart field `logo`), `logo_remove`, `logo_badge` (`on`) |
 | Maintenance | `checksum_next` (hashes files without a SHA-256), `settings` (`title`, `org`, `notice`, `contact`, `copyright`) |
 
 The admin API exists for the admin panel and may change between versions.

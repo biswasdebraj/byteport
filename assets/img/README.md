@@ -1,6 +1,8 @@
 # Logo images (not in git)
 
-The institutional emblem is not distributed with the source. Put your own images here:
+The easiest way to set a logo is **Admin → Site settings → Upload logo**; it is stored in `storage/` and takes priority over these files.
+
+The institutional emblem is not distributed with the source. As a fallback you can also put images here:
 
 | File | Used for | Suggested size |
 |---|---|---|
