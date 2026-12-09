@@ -1,0 +1,2 @@
+# Uploaded files and the database are served only through api.php.
+Require all denied

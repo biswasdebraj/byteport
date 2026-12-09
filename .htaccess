@@ -1,0 +1,13 @@
+RewriteEngine On
+
+# Never serve the git repository or the project documentation
+RewriteRule (^|/)\.git(/|$) - [F,L]
+RewriteRule ^docs(/|$) - [F,L]
+
+# Clean direct-download links: dl/<id>/<filename>  (wget/curl get the right name)
+RewriteRule ^dl/(\d+)(/.*)?$ api.php?a=download&id=$1 [L,QSA]
+
+# Project files are not for visitors
+<FilesMatch "(\.md|^LICENSE|^\.git.*)$">
+    Require all denied
+</FilesMatch>

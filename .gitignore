@@ -1,0 +1,15 @@
+# Runtime data: database (with the admin password hash), uploads, partial uploads
+/storage/*
+!/storage/.htaccess
+
+# Institutional emblem: not distributed with the source (see assets/img/README.md)
+/assets/img/*
+!/assets/img/README.md
+
+# OS / editor clutter
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+*.swp

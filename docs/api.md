@@ -1,0 +1,52 @@
+# HTTP API
+
+All responses are JSON unless noted. Errors return a non-2xx status and `{"error": "message"}`.
+
+## Public (`api.php`), read-only, no authentication
+
+| Request | Returns |
+|---|---|
+| `GET api.php?a=list&folder=<id>` | `folder`, `path` (breadcrumb), `folders`, `files`, `here` (recursive totals of this folder), `totals` (whole repository), `categories`. Use `folder=0` for Home. |
+| `GET api.php?a=tree` | `folders` (id, parent_id, name, category_id, kids) and `categories` |
+| `GET api.php?a=recent` | `files`: the 60 newest files, with their folder path |
+| `GET api.php?a=search&q=<text>&folder=<id>` | `files` and `folders` matching the name (or a file's description) inside `folder` and its subfolders. `q` needs at least 2 characters. |
+| `GET api.php?a=info` | `site` (texts) and `url` (the network address) |
+| `GET dl/<id>/<filename>` | The file, as an attachment. Supports `Range`. Same as `api.php?a=download&id=<id>`. |
+| `GET api.php?a=raw&id=<id>` | The file inline, for previews (images, PDF, audio, video, text) |
+| `GET api.php?a=zip&folder=<id>` | The folder and its subfolders as a streamed ZIP |
+| `POST api.php?a=zip_sel` with form fields `files=1,2,3` and `folders=4,5` | One ZIP of the selection |
+
+A file object looks like:
+
+```json
+{ "id": 12, "name": "Installation Guide.pdf", "size": 120000, "mime": "application/pdf",
+  "kind": "pdf", "description": "", "sha256": "c2c64a75…", "downloads": 3,
+  "created_at": 1765300000, "folder_id": 6, "path": "MATLAB / R2024b" }
+```
+
+Examples:
+
+```bash
+curl -s "http://10.0.0.5/BytePort/api.php?a=search&q=matlab&folder=0" | jq '.files[].name'
+wget -c "http://10.0.0.5/BytePort/dl/12/Installation%20Guide.pdf"
+curl -o pick.zip -d "files=12,13&folders=4" "http://10.0.0.5/BytePort/api.php?a=zip_sel"
+```
+
+## Admin (`admin/api.php`), host PC only
+
+`setup` (first password) and `login` take `password` and start a session. Every other action needs:
+
+- the `BYTEPORT_ADMIN` session cookie
+- the `POST` method
+- an `X-CSRF` header carrying the token embedded in `admin/index.php`
+
+| Group | Actions |
+|---|---|
+| Session | `logout`, `password` (`current`, `password`) |
+| Browse | `list`, `tree`, `stats` |
+| Upload | `upload_status`, `upload_chunk` (raw body, `key`, `offset`), `upload_finish` (`key`, `size`, `name`, `folder`), `upload_cancel` |
+| Folders and files | `mkdir`, `ensure_path`, `rename`, `describe`, `move`, `delete` |
+| Categories | `categories`, `category_save` (`id?`, `name`, `icon`), `category_delete`, `set_category` |
+| Maintenance | `checksum_next` (hashes files without a SHA-256), `settings` (`title`, `org`, `notice`, `contact`, `copyright`) |
+
+The admin API exists for the admin panel and may change between versions.
