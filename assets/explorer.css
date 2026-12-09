@@ -279,12 +279,12 @@ body.app .footer .wrap { padding-top: 10px; padding-bottom: 10px; }
   opacity: 0; transition: opacity .1s;
 }
 .xi-check .msi { font-size: 15px !important; font-variation-settings: 'FILL' 0, 'wght' 600, 'GRAD' 0, 'opsz' 20; }
-.xi:hover .xi-check, .xi.on .xi-check, .xi-check.all, .xp-scroll:has(.xi.on) .xi-check { opacity: 1; }
-.xi.on .xi-check, .xi-check.all.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.xi:hover .xi-check, .xi.ticked .xi-check, .xi-check.all, .xp-scroll:has(.xi.ticked) .xi-check { opacity: 1; }
+.xi.ticked .xi-check, .xi-check.all.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .xi-check.all.some { background: var(--accent); border-color: var(--accent); color: transparent; }
 .xi-check.all.some::after { content: ""; width: 8px; height: 2px; background: var(--accent-ink); position: absolute; }
 .xi-check.all { position: relative; margin-right: 8px; }
-.msi-off .xi.on .xi-check::after, .msi-off .xi-check.all.on::after { content: "✓"; color: var(--accent-ink); font-size: 12px; }
+.msi-off .xi.ticked .xi-check::after, .msi-off .xi-check.all.on::after { content: "✓"; color: var(--accent-ink); font-size: 12px; }
 @media (hover: none) { .xi-check { opacity: 1; } }
 
 /* folder graphic */

@@ -46,7 +46,7 @@
     }, (() => { try { return JSON.parse(localStorage.getItem(PREF_KEY)) || {}; } catch { return {}; } })());
     const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch {} };
 
-    const st = {
+    const st = { plain: null,
       route: null, data: null, items: [], groups: null,
       selected: new Map(), focus: null, anchor: null,
       tree: [], categories: [], hist: [], histAt: -1, loading: false, seq: 0, infobars: new Map(),
@@ -126,7 +126,11 @@
         else if (st.hist[st.histAt + 1] === h) st.histAt++;
         else { st.hist = st.hist.slice(0, st.histAt + 1); st.hist.push(h); st.histAt = st.hist.length - 1; }
       }
-      if (!sameRoute && !o.persistSelection) st.selected.clear();
+      if (!sameRoute) {
+        if (st.plain) st.selected.delete(st.plain);           // a plain highlight stays in its folder
+        st.plain = null;
+        if (!o.persistSelection) st.selected.clear();
+      }
       if (!sameRoute) { st.focus = null; st.anchor = null; }
       st.route = r;
       if (r.kind !== 'search' && document.activeElement !== $search) $search.value = '';
@@ -409,7 +413,7 @@
 
     function itemHtml(it, cols) {
       const on = st.selected.has(it.key);
-      const common = `class="xi ${on ? 'on' : ''} ${st.focus === it.key ? 'focus' : ''}" role="option" aria-selected="${on}" data-key="${it.key}"
+      const common = `class="xi ${on ? 'on' : ''} ${on && it.key !== st.plain ? 'ticked' : ''} ${st.focus === it.key ? 'focus' : ''}" role="option" aria-selected="${on}" data-key="${it.key}"
         tabindex="${st.focus === it.key ? 0 : -1}" ${o.admin ? 'draggable="true"' : ''} ${it.type === 'folder' ? `data-drop-folder="${it.id}"` : ''}
         title="${esc(tooltip(it))}"`;
       switch (prefs.view) {
@@ -483,7 +487,7 @@
     function syncCheckAll() {
       const all = $scroll.querySelector('[data-check-all]');
       if (!all) return;
-      const n = selHere().length;
+      const n = selHere().filter((i) => i.key !== st.plain).length;
       all.classList.toggle('on', n > 0 && n === st.items.length);
       all.classList.toggle('some', n > 0 && n < st.items.length);
     }
@@ -559,10 +563,12 @@
 
     // ---------- selection ----------
     function paintSelection() {
+      if (st.plain && !st.selected.has(st.plain)) st.plain = null;
       $scroll.querySelectorAll('.xi').forEach((el) => {
         const on = st.selected.has(el.dataset.key);
         el.classList.toggle('on', on);
         el.setAttribute('aria-selected', on);
+        el.classList.toggle('ticked', on && el.dataset.key !== st.plain);
         const f = st.focus === el.dataset.key;
         el.classList.toggle('focus', f);
         el.tabIndex = f ? 0 : -1;
@@ -578,12 +584,27 @@
     const elOf = (k) => $scroll.querySelector(`.xi[data-key="${CSS.escape(k)}"]`);
     function visibleKeys() { return [...$scroll.querySelectorAll('.xi')].map((e) => e.dataset.key); }
 
-    function selectOnly(keys) {
+    // Two kinds of selected item, so a plain click never ticks anything:
+    //  - plain (st.plain): a click or arrow key highlights one item; commands and the details pane act on it,
+    //    but it shows no tick and stays behind when you change folder
+    //  - ticked: check box, Ctrl/Shift-click, Ctrl+A, Space or a drag-box; on the public page ticks
+    //    carry across folders
+    function selectOnly(keys, ticked = keys.length > 1) {
       for (const it of st.items) st.selected.delete(it.key);       // other folders' picks survive (public page)
       keys.forEach((k) => { const it = byKey(k); if (it) st.selected.set(k, it); });
+      st.plain = !ticked && keys.length === 1 && st.selected.has(keys[0]) ? keys[0] : null;
     }
-    function toggle(k) { const it = byKey(k); if (!it) return; if (st.selected.has(k)) st.selected.delete(k); else st.selected.set(k, it); }
+    function toggle(k, fromBox = false) {
+      const it = byKey(k); if (!it) return;
+      const p = st.plain; st.plain = null;
+      if (p) {
+        if (p === k) { if (!fromBox) st.selected.delete(k); return; }   // its box: tick it · Ctrl-click: deselect
+        if (fromBox) st.selected.delete(p);                             // ticking a box drops the highlight
+      }
+      if (st.selected.has(k)) st.selected.delete(k); else st.selected.set(k, it);
+    }
     function rangeTo(k, additive) {
+      st.plain = null;
       const keys = visibleKeys();
       const a = keys.indexOf(st.anchor ?? k), b = keys.indexOf(k);
       const [s, e] = a < b ? [a, b] : [b, a];
@@ -595,9 +616,9 @@
       const el = elOf(k);
       if (el) { el.focus({ preventScroll: true }); if (scroll) el.scrollIntoView({ block: 'nearest' }); }
     }
-    function selectAll() { st.items.forEach((it) => st.selected.set(it.key, it)); paintSelection(); }
+    function selectAll() { st.plain = null; st.items.forEach((it) => st.selected.set(it.key, it)); paintSelection(); }
     function clearHere() { selectOnly([]); paintSelection(); }
-    function clearAll() { st.selected.clear(); paintSelection(); }
+    function clearAll() { st.selected.clear(); st.plain = null; paintSelection(); }
 
     // ---------- actions ----------
     function open(it) {
@@ -790,9 +811,9 @@
       const el = e.target.closest('.xi');
       if (!el) { if (!e.ctrlKey && !e.metaKey && !e.target.closest('.xd-head')) clearHere(); return; }
       const k = el.dataset.key;
-      if (e.target.closest('[data-check]')) { toggle(k); st.anchor = k; }
+      if (e.target.closest('[data-check]')) { toggle(k, true); st.anchor = k; }
       else if (touchLike && !selHere().length) return open(byKey(k));      // tap opens, like a phone file manager
-      else if (touchLike) { toggle(k); st.anchor = k; }
+      else if (touchLike) { toggle(k, true); st.anchor = k; }
       else if (e.shiftKey) rangeTo(k, e.ctrlKey || e.metaKey);
       else if (e.ctrlKey || e.metaKey) { toggle(k); st.anchor = k; }
       else { selectOnly([k]); st.anchor = k; }
@@ -848,7 +869,7 @@
           if (band.base.has(el.dataset.key)) hit.delete(el.dataset.key); else hit.add(el.dataset.key);
         }
       });
-      selectOnly([...hit]);
+      selectOnly([...hit], true);
       paintSelectionLight();
     });
     const endBand = (e) => {
@@ -863,6 +884,7 @@
         const on = st.selected.has(el.dataset.key);
         el.classList.toggle('on', on);
         el.setAttribute('aria-selected', on);
+        el.classList.toggle('ticked', on && el.dataset.key !== st.plain);
       });
       renderStatus();
     }
@@ -960,7 +982,7 @@
         paintSelection();
         return;
       }
-      if (k === ' ' && st.focus) { e.preventDefault(); toggle(st.focus); st.anchor = st.focus; paintSelection(); return; }
+      if (k === ' ' && st.focus) { e.preventDefault(); toggle(st.focus, true); st.anchor = st.focus; paintSelection(); return; }
       if (k === 'Enter') {
         e.preventDefault();
         const s = selHere();

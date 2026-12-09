@@ -24,10 +24,10 @@ The same menu sets **Group by** (category, type, date or none). Click a group he
 
 ## Selecting
 
-- Click to select; **Ctrl+click** adds or removes; **Shift+click** selects a range.
-- Tick the check box on an item, or drag a box around several items.
-- **Ctrl+A** selects everything in the folder.
-- Selections are kept when you move to another folder, so you can collect files from several places.
+- **Click** an item to highlight it. The details pane shows it, and the buttons act on it. A plain click never ticks anything.
+- **Tick** items to pick several: use the check box (it appears when you point at an item), **Ctrl+click**, **Shift+click** for a range, **Space** on the focused item, **Ctrl+A**, or drag a box around items.
+- Ticked items stay ticked when you move to another folder, so you can collect files from several places. A plain highlight stays behind in its folder.
+- **Esc**, clicking empty space or **Clear selection** removes the ticks.
 
 ## Downloading
 
