@@ -49,6 +49,6 @@ curl -o pick.zip -d "files=12,13&folders=4" "http://10.0.0.5/BytePort/api.php?a=
 | Folders and files | `mkdir`, `ensure_path`, `rename`, `describe`, `move`, `delete` |
 | Categories | `categories`, `category_save` (`id?`, `name`, `icon`), `category_delete`, `set_category` |
 | Logo | `logo_upload` (multipart field `logo`), `logo_remove`, `logo_badge` (`on`) |
-| Maintenance | `checksum_next` (hashes files without a SHA-256), `settings` (`title`, `org`, `notice`, `contact`, `copyright`) |
+| Maintenance | `checksum_next` (hashes files without a SHA-256), `settings` (`title`, `org`, `notice`, `contact`, `copyright`, `links` as JSON `[{label, url, newtab}]`) |
 
 The admin API exists for the admin panel and may change between versions.

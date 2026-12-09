@@ -111,6 +111,8 @@ switch ($action) {
             'disk_total'=> (int)@disk_total_space(BP_FILES),
             'url'       => lan_base_url(),
             'site'      => site(),
+            'links'     => footer_links(),
+            'default_links' => default_footer_links(),
             'logo'      => ['url' => logo_url('../'), 'custom' => site_logo_file() !== null, 'badge' => setting('site_logo_badge', '1') === '1'],
             'missing_sha' => (int)db()->query("SELECT COUNT(*) FROM files WHERE sha256 = ''")->fetchColumn(),
         ]);
@@ -289,6 +291,13 @@ switch ($action) {
             if (param($k) !== null) {
                 set_setting('site_' . $k, mb_substr(trim((string)param($k)), 0, $max));
             }
+        }
+        if (param('links') !== null) {
+            $links = json_decode((string)param('links'), true);
+            if (!is_array($links)) {
+                fail('Footer links could not be read.');
+            }
+            set_setting('site_links', json_encode(clean_footer_links($links), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
         }
         json_out(['ok' => true]);
 

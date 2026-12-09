@@ -467,8 +467,62 @@
     paint();
   }
 
+  // footer links editor: rows of label + address + "new tab", reorderable
+  function wireLinksField(m, links, defaults) {
+    const box = m.querySelector('.links-field'), list = box.querySelector('.link-list');
+    const MAX = 10;
+    const row = (l = { label: '', url: 'https://', newtab: true }) => `
+      <li class="link-row">
+        <input class="l-label" maxlength="60" placeholder="Label, e.g. IIT Kharagpur" value="${esc(l.label)}" aria-label="Link label">
+        <input class="l-url" maxlength="500" placeholder="https://…" value="${esc(l.url)}" aria-label="Link address" spellcheck="false">
+        <label class="l-tab" title="Open in a new tab"><input type="checkbox" class="l-newtab" ${l.newtab ? 'checked' : ''}>New tab</label>
+        <span class="l-move">
+          <button type="button" class="xb icon-only" data-l="up" title="Move up" aria-label="Move up">${msi('arrow_upward')}<span class="lbl">Up</span></button>
+          <button type="button" class="xb icon-only" data-l="down" title="Move down" aria-label="Move down">${msi('arrow_downward')}<span class="lbl">Down</span></button>
+          <button type="button" class="xb icon-only danger" data-l="del" title="Remove link" aria-label="Remove link">${msi('delete')}<span class="lbl">Remove</span></button>
+        </span>
+      </li>`;
+    const sync = () => {
+      const n = list.children.length;
+      box.querySelector('[data-l-add]').disabled = n >= MAX;
+      box.querySelector('.links-empty').hidden = n > 0;
+      [...list.children].forEach((li, i) => {
+        li.querySelector('[data-l="up"]').disabled = i === 0;
+        li.querySelector('[data-l="down"]').disabled = i === n - 1;
+      });
+    };
+    const fill = (arr) => { list.innerHTML = arr.map(row).join(''); sync(); };
+    box.querySelector('[data-l-add]').onclick = () => {
+      list.insertAdjacentHTML('beforeend', row()); sync();
+      list.lastElementChild.querySelector('.l-label').focus();
+    };
+    box.querySelector('[data-l-reset]').onclick = () => fill(defaults);
+    list.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-l]'); if (!b) return;
+      const li = b.closest('li');
+      if (b.dataset.l === 'del') li.remove();
+      else if (b.dataset.l === 'up' && li.previousElementSibling) li.previousElementSibling.before(li);
+      else if (b.dataset.l === 'down' && li.nextElementSibling) li.nextElementSibling.after(li);
+      sync();
+      if (b.isConnected && !b.disabled) b.focus();
+    });
+    fill(links);
+    // read + validate: returns the list, or throws with a message pointing at the bad row
+    return () => [...list.children].map((li, i) => {
+      const label = li.querySelector('.l-label').value.trim(), url = li.querySelector('.l-url').value.trim();
+      if (!label && (!url || url === 'https://')) return null;          // blank row: ignore
+      if (!label) { li.querySelector('.l-label').focus(); throw new Error(`Footer link ${i + 1}: enter a label.`); }
+      if (!/^(https?:\/\/[^\s<>"]+\.[^\s<>"]+|mailto:[^\s<>"]+@[^\s<>"]+)$/i.test(url)) {
+        li.querySelector('.l-url').focus();
+        throw new Error(`Footer link “${label}”: enter a full address starting with https:// (or mailto:).`);
+      }
+      return { label, url, newtab: li.querySelector('.l-newtab').checked };
+    }).filter(Boolean);
+  }
+
   $('btn-settings').onclick = async () => {
-    const { site, logo } = await api('stats');
+    const { site, logo, links, default_links: defaultLinks } = await api('stats');
+    let readLinks = () => links;
     const m = formDialog({
       title: 'Site settings',
       cls: 'medium',
@@ -497,15 +551,26 @@
         <div class="field"><label for="s-contact">Footer contact</label><div class="help">For example: "Questions? Contact the repository administrator at ext. 1234"</div>
           <input id="s-contact" maxlength="300" value="${esc(site.contact)}"></div>
         <div class="field"><label for="s-copy">Copyright holder (footer)</label>
-          <input id="s-copy" maxlength="200" value="${esc(site.copyright)}"></div>`,
+          <input id="s-copy" maxlength="200" value="${esc(site.copyright)}"></div>
+        <div class="field links-field"><label>Footer links</label>
+          <div class="help">Shown at the right of the footer, in this order. Up to 10. GitHub addresses get the GitHub icon.</div>
+          <ul class="link-list"></ul>
+          <p class="links-empty help" hidden>No links. The footer shows only the name and copyright.</p>
+          <div class="link-btns">
+            <button type="button" class="btn" data-l-add>${msi('add')}Add link</button>
+            <button type="button" class="btn ghost" data-l-reset>${msi('refresh')}Restore defaults</button>
+          </div>
+        </div>`,
       submit: 'Save settings',
       onSubmit: async (f) => {
         const v = (id) => f.querySelector(id).value;
-        await api('settings', { title: v('#s-title'), org: v('#s-org'), notice: v('#s-notice'), contact: v('#s-contact'), copyright: v('#s-copy') });
+        const footerLinks = readLinks();
+        await api('settings', { title: v('#s-title'), org: v('#s-org'), notice: v('#s-notice'), contact: v('#s-contact'), copyright: v('#s-copy'), links: JSON.stringify(footerLinks) });
         location.reload();
       },
     });
     wireLogoField(m, logo);
+    readLinks = wireLinksField(m, links, defaultLinks);
     // a new logo takes effect everywhere after a reload, even if the dialog is just closed
     new MutationObserver((_, obs) => { if (!m.isConnected) { obs.disconnect(); if (m.logoChanged) location.reload(); } })
       .observe(document.body, { childList: true, subtree: true });

@@ -67,7 +67,7 @@ BytePort/
 
 ## Branding
 
-The logo and page texts are editable in **Admin → Site settings**: logo upload, title, organisation line, notice banner, contact and copyright. The institutional emblem is **not** included in this repository. To use your own logo, drop it into `assets/img/`, as described in [assets/img/README.md](assets/img/README.md).
+The logo and page texts are editable in **Admin → Site settings**: logo upload, title, organisation line, notice banner, contact, copyright and footer links. The institutional emblem is **not** included in this repository. To use your own logo, drop it into `assets/img/`, as described in [assets/img/README.md](assets/img/README.md).
 
 ## Licence
 

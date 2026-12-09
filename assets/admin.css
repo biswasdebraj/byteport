@@ -177,3 +177,22 @@
 .field .logo-badge { display: flex; align-items: center; justify-content: flex-start; gap: 8px; font-size: 13px; font-weight: 400; margin: 0; text-align: left; }
 .field .logo-badge input { width: auto; height: auto; margin: 0; flex: none; }
 .field .logo-badge[hidden] { display: none; }
+
+/* ---------- site settings: footer links ---------- */
+.link-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.link-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto auto; gap: 6px; align-items: center; }
+.field .link-row input.l-label, .field .link-row input.l-url { width: 100%; min-width: 0; }
+.field .l-tab { display: flex; align-items: center; gap: 5px; margin: 0; font-size: 12px; font-weight: 400; white-space: nowrap; color: var(--muted); }
+.field .l-tab input { width: auto; height: auto; margin: 0; }
+.l-move { display: flex; gap: 0; }
+.l-move .xb { width: 30px; height: 30px; }
+.l-move .xb .msi { font-size: 18px; }
+.l-move .xb.danger:hover:not(:disabled) { color: var(--danger, #c0392b); }
+.link-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.link-btns .btn .msi { font-size: 18px; margin-right: 4px; }
+@media (max-width: 640px) {
+  .link-row { grid-template-columns: 1fr auto; }
+  .link-row .l-url { grid-column: 1 / -1; grid-row: 2; }
+  .link-row .l-tab { grid-row: 1; grid-column: 2; }
+  .link-row .l-move { grid-column: 1 / -1; justify-content: flex-end; }
+}

@@ -224,6 +224,52 @@ function site(): array
 }
 
 // ---------------------------------------------------------------------------
+// Footer links (Site settings): [{label, url, newtab}]
+// ---------------------------------------------------------------------------
+
+const BP_LINKS_MAX = 10;
+
+function default_footer_links(): array
+{
+    return [
+        ['label' => 'IIT Kharagpur', 'url' => 'https://www.iitkgp.ac.in/', 'newtab' => true],
+        ['label' => 'Computer & Informatics Centre', 'url' => 'https://cic.iitkgp.ac.in/', 'newtab' => true],
+        ['label' => BP_NAME . ' on GitHub', 'url' => BP_REPO_URL, 'newtab' => true],
+    ];
+}
+
+function footer_links(): array
+{
+    $raw = setting('site_links');
+    if ($raw === null) {
+        return default_footer_links();
+    }
+    $links = json_decode($raw, true);
+    return is_array($links) ? clean_footer_links($links) : default_footer_links();
+}
+
+/** Keeps well-formed links only: a label and an http(s) or mailto: address. */
+function clean_footer_links(array $links): array
+{
+    $out = [];
+    foreach ($links as $l) {
+        if (!is_array($l)) {
+            continue;
+        }
+        $label = mb_substr(trim(preg_replace('/\s+/u', ' ', (string)($l['label'] ?? ''))), 0, 60);
+        $url   = mb_substr(trim((string)($l['url'] ?? '')), 0, 500);
+        if ($label === '' || !preg_match('~^(https?://[^\s<>"]+|mailto:[^\s<>"]+)$~i', $url)) {
+            continue;
+        }
+        $out[] = ['label' => $label, 'url' => $url, 'newtab' => !empty($l['newtab'])];
+        if (count($out) >= BP_LINKS_MAX) {
+            break;
+        }
+    }
+    return $out;
+}
+
+// ---------------------------------------------------------------------------
 // Site logo: one uploaded in Site settings (storage/logo.*), else an optional bundled file in assets/img
 // ---------------------------------------------------------------------------
 

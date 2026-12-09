@@ -48,5 +48,6 @@ The **settings** button in the masthead edits:
 - **Title** and **organisation line**: shown in the details pane at Home and in the footer
 - **Notice**: the banner at the top of the public page (leave empty to hide it)
 - **Contact** and **Copyright**: shown in the footer
+- **Footer links**: the links at the right of the footer. Add, edit, reorder (↑ ↓) or remove them (up to 10), and choose for each whether it opens in a new tab. Addresses must start with `https://`, `http://` or `mailto:`. **Restore defaults** brings back IIT Kharagpur, CIC and the GitHub link.
 
 The masthead also has **Change password** and **Log out**.

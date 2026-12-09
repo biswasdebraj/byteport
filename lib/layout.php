@@ -123,9 +123,10 @@ function layout_footer(bool $withPhone = true, string $base = ''): void
       <?php if ($site['contact'] !== ''): ?><span><?= h($site['contact']) ?></span><?php endif; ?>
       <span class="spacer"></span>
       <nav class="links" aria-label="Related websites">
-        <a href="https://www.iitkgp.ac.in/" target="_blank" rel="noopener noreferrer">IIT Kharagpur<?= ext_icon() ?></a>
-        <a href="https://cic.iitkgp.ac.in/" target="_blank" rel="noopener noreferrer">Computer &amp; Informatics Centre<?= ext_icon() ?></a>
-        <a href="<?= h(BP_REPO_URL) ?>" target="_blank" rel="noopener noreferrer" title="Source code of <?= h(BP_NAME) ?> on GitHub"><?= github_icon() ?><?= h(BP_NAME) ?> on GitHub<?= ext_icon() ?></a>
+<?php foreach (footer_links() as $l):
+          $gh = preg_match('~^https?://(www\.)?github\.com/~i', $l['url']); ?>
+        <a href="<?= h($l['url']) ?>"<?= $l['newtab'] ? ' target="_blank" rel="noopener noreferrer"' : '' ?>><?= $gh ? github_icon() : '' ?><?= h($l['label']) ?><?= $l['newtab'] ? ext_icon() : '' ?></a>
+<?php endforeach; ?>
         <?php if ($withPhone): ?><button type="button" id="site-qr">Open on your phone</button><?php endif; ?>
       </nav>
     </div>
