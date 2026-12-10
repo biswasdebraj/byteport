@@ -6,32 +6,68 @@ require __DIR__ . '/_auth.php';
 $action = (string)param('a', '');
 
 // --- endpoints that work without a session -------------------------------
+if (in_array($action, ['setup', 'login', 'forgot', 'reset'], true) && ($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    fail('Use POST', 405);
+}
+
 if ($action === 'setup') {
-    if (admin_has_password()) {
-        fail('Password already set', 409);
+    // the very first account; afterwards admins are added from inside the panel
+    if (admin_count() > 0) {
+        fail('An administrator already exists. Sign in instead.', 409);
     }
+    $f  = admin_clean_fields($_POST);
     $pw = (string)param('password', '');
-    if (strlen($pw) < 6) {
-        fail('Use at least 6 characters.');
-    }
-    admin_set_password($pw);
-    session_regenerate_id(true);
-    $_SESSION['admin'] = true;
+    admin_check_new_password($pw);
+    db()->prepare('INSERT INTO admins(name, username, email, password, created_at) VALUES(?, ?, ?, ?, ?)')
+        ->execute([$f['name'], $f['username'], $f['email'], password_hash($pw, PASSWORD_DEFAULT), time()]);
+    admin_login(admin_get((int)db()->lastInsertId()));
     json_out(['ok' => true]);
 }
 
 if ($action === 'login') {
-    if (!admin_check_password((string)param('password', ''))) {
+    $a = admin_find((string)param('who', ''));
+    if (!$a || !admin_verify($a, (string)param('password', ''))) {
         usleep(600000);
-        fail('Wrong password.', 401);
+        fail('Wrong user name or password.', 401);
     }
-    session_regenerate_id(true);
-    $_SESSION['admin'] = true;
+    admin_login($a);
+    json_out(['ok' => true]);
+}
+
+if ($action === 'forgot') {
+    $fallback = 'Ask another administrator to reset it, or run "php tools/reset-password.php" in the BytePort folder on this computer.';
+    if (!mail_ready()) {
+        fail('Email is not set up, so no reset link can be sent. ' . $fallback, 409);
+    }
+    $a = admin_find((string)param('who', ''));
+    usleep(300000);
+    if ($a && $a['email'] !== '' && (int)$a['reset_sent_at'] < time() - 60) {
+        try {
+            admin_send_link($a, $a['password'] === '');
+        } catch (RuntimeException $e) {
+            error_log('BytePort reset mail: ' . $e->getMessage());
+            fail('The email could not be sent: ' . $e->getMessage(), 502);
+        }
+    }
+    json_out(['ok' => true, 'message' => 'If that account exists and has an email address, a reset link is on its way. '
+        . 'It works for one hour. No email address on the account? ' . $fallback]);
+}
+
+if ($action === 'reset') {
+    $a = admin_by_token((string)param('token', ''));
+    if (!$a) {
+        fail('This link has expired or was already used. Ask for a new one.', 410);
+    }
+    $pw = (string)param('password', '');
+    admin_check_new_password($pw);
+    admin_set_password((int)$a['id'], $pw);
+    admin_login(admin_get((int)$a['id']));
     json_out(['ok' => true]);
 }
 
 // --- everything below needs a logged-in admin + CSRF token ---------------
-if (!admin_logged_in()) {
+$me = admin_current();
+if (!$me) {
     fail('Not logged in', 401);
 }
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
@@ -86,16 +122,177 @@ switch ($action) {
         session_destroy();
         json_out(['ok' => true]);
 
+    // ----- own account -----
+    case 'me':
+        json_out(['me' => admin_public($me), 'mail_ready' => mail_ready()]);
+
+    case 'account_save':
+        $f = admin_clean_fields($_POST, (int)$me['id']);
+        db()->prepare('UPDATE admins SET name = ?, username = ?, email = ? WHERE id = ?')
+            ->execute([$f['name'], $f['username'], $f['email'], $me['id']]);
+        json_out(['ok' => true, 'me' => admin_public(admin_get((int)$me['id']))]);
+
     case 'password':
-        if (!admin_check_password((string)param('current', ''))) {
+        if (!admin_verify($me, (string)param('current', ''))) {
             fail('Current password is wrong.', 401);
         }
         $pw = (string)param('password', '');
-        if (strlen($pw) < 6) {
-            fail('Use at least 6 characters.');
-        }
-        admin_set_password($pw);
+        admin_check_new_password($pw);
+        admin_set_password((int)$me['id'], $pw);
+        session_start();
+        admin_refresh_session((int)$me['id']);
         json_out(['ok' => true]);
+
+    // ----- administrators -----
+    case 'admins':
+        $rows = db()->query('SELECT * FROM admins ORDER BY name COLLATE NOCASE')->fetchAll();
+        json_out(['admins' => array_map('admin_public', $rows), 'me' => (int)$me['id'], 'mail_ready' => mail_ready(),
+                  'min_password' => BP_MIN_PASSWORD]);
+
+    case 'admin_add':
+        $f = admin_clean_fields($_POST);
+        $invite = param('mode') === 'invite';
+        if ($invite) {
+            if ($f['email'] === '') {
+                fail('Enter an email address to send the invitation to.');
+            }
+            if (!mail_ready()) {
+                fail('Email is not set up. Set a password instead, or set up email first.');
+            }
+            $hash = '';
+        } else {
+            $pw = (string)param('password', '');
+            admin_check_new_password($pw);
+            $hash = password_hash($pw, PASSWORD_DEFAULT);
+        }
+        db()->prepare('INSERT INTO admins(name, username, email, password, created_at) VALUES(?, ?, ?, ?, ?)')
+            ->execute([$f['name'], $f['username'], $f['email'], $hash, time()]);
+        $id = (int)db()->lastInsertId();
+        if ($invite) {
+            try {
+                admin_send_link(admin_get($id), true, $me);
+            } catch (RuntimeException $e) {
+                db()->prepare('DELETE FROM admins WHERE id = ?')->execute([$id]);
+                fail('The invitation could not be sent, so the account was not added: ' . $e->getMessage(), 502);
+            }
+        }
+        json_out(['ok' => true, 'admin' => admin_public(admin_get($id))]);
+
+    case 'admin_update':
+        $a = admin_get(int_param('id')) ?? fail('Administrator not found', 404);
+        $f = admin_clean_fields($_POST, (int)$a['id']);
+        db()->prepare('UPDATE admins SET name = ?, username = ?, email = ? WHERE id = ?')
+            ->execute([$f['name'], $f['username'], $f['email'], $a['id']]);
+        json_out(['ok' => true]);
+
+    case 'admin_password':
+        // set another administrator's password (one's own goes through "password", which asks for the current one)
+        $a = admin_get(int_param('id')) ?? fail('Administrator not found', 404);
+        if ((int)$a['id'] === (int)$me['id']) {
+            fail('Use Change password for your own account.');
+        }
+        $pw = (string)param('password', '');
+        admin_check_new_password($pw);
+        admin_set_password((int)$a['id'], $pw);
+        json_out(['ok' => true]);
+
+    case 'admin_send_link':
+        $a = admin_get(int_param('id')) ?? fail('Administrator not found', 404);
+        if (!mail_ready()) {
+            fail('Email is not set up.');
+        }
+        try {
+            admin_send_link($a, $a['password'] === '', $me);
+        } catch (RuntimeException $e) {
+            fail('The email could not be sent: ' . $e->getMessage(), 502);
+        }
+        json_out(['ok' => true]);
+
+    case 'admin_delete':
+        $a = admin_get(int_param('id')) ?? fail('Administrator not found', 404);
+        if ((int)$a['id'] === (int)$me['id']) {
+            fail('You cannot remove your own account. Ask another administrator.');
+        }
+        if (admin_count() <= 1) {
+            fail('The last administrator cannot be removed.');
+        }
+        db()->prepare('DELETE FROM admins WHERE id = ?')->execute([$a['id']]);
+        json_out(['ok' => true]);
+
+    // ----- email (SMTP) -----
+    case 'mail_get':
+        json_out(['mail' => mail_settings(), 'presets' => BP_MAIL_PRESETS, 'me' => admin_public($me)]);
+
+    case 'mail_save':
+    case 'mail_test':
+        $method = (string)param('method', 'off');
+        if (!in_array($method, ['off', 'smtp', 'mail'], true)) {
+            fail('Unknown sending method.');
+        }
+        $secure = (string)param('secure', 'tls');
+        if (!in_array($secure, ['tls', 'ssl', 'none'], true)) {
+            fail('Unknown encryption setting.');
+        }
+        $preset = (string)param('preset', 'custom');
+        $cfg = [
+            'method'    => $method,
+            'preset'    => isset(BP_MAIL_PRESETS[$preset]) ? $preset : 'custom',
+            'host'      => trim((string)param('host', '')),
+            'port'      => int_param('port', 0) ?: ($secure === 'ssl' ? 465 : 587),
+            'secure'    => $secure,
+            'user'      => trim((string)param('user', '')),
+            'from'      => trim((string)param('from', '')),
+            'from_name' => mb_substr(trim((string)param('from_name', '')), 0, 120),
+            'verify'    => param('verify') === '1',
+        ];
+        if ($cfg['host'] !== '' && !preg_match('/^[A-Za-z0-9.-]+$/', $cfg['host'])) {
+            fail('Server: enter a host name such as smtp.example.com, without http:// or a port.');
+        }
+        if ($cfg['port'] < 1 || $cfg['port'] > 65535) {
+            fail('Port must be between 1 and 65535.');
+        }
+        if ($cfg['from'] !== '' && !filter_var($cfg['from'], FILTER_VALIDATE_EMAIL)) {
+            fail('"From" address does not look right.');
+        }
+        if ($method === 'smtp' && $cfg['host'] === '') {
+            fail('Enter the SMTP server.');
+        }
+        if ($method !== 'off' && $cfg['from'] === '' && !filter_var($cfg['user'], FILTER_VALIDATE_EMAIL)) {
+            fail('Enter a "From" address. Mail servers refuse mail without one, and the user name is not an email address.');
+        }
+        $newPass = (string)param('pass', '');
+        $clear   = param('clear_pass') === '1';
+        if ($action === 'mail_test') {
+            $to = trim((string)param('to', ''));
+            if ($method === 'off') {
+                fail('Choose how to send email first.');
+            }
+            $cfg['pass'] = $newPass !== '' ? $newPass : ($clear ? '' : mail_settings(true)['pass']);
+            try {
+                send_mail($to, 'Test email from ' . site()['title'],
+                    "This is a test email from the admin panel of " . site()['title'] . ".\n\nIf you can read it, email works and password-reset links will arrive.\n",
+                    mail_html('Email works', ['This is a test email from the admin panel of ' . site()['title'] . '.',
+                        'If you can read it, password-reset links and invitations will arrive too.']), $cfg);
+            } catch (RuntimeException $e) {
+                fail($e->getMessage(), 502);
+            }
+            json_out(['ok' => true]);
+        }
+        set_setting('mail_method', $cfg['method']);
+        set_setting('smtp_preset', $cfg['preset']);
+        set_setting('smtp_host', $cfg['host']);
+        set_setting('smtp_port', (string)$cfg['port']);
+        set_setting('smtp_secure', $cfg['secure']);
+        set_setting('smtp_user', $cfg['user']);
+        set_setting('smtp_from', $cfg['from']);
+        set_setting('smtp_from_name', $cfg['from_name']);
+        set_setting('smtp_verify', $cfg['verify'] ? '1' : '0');
+        if ($newPass !== '') {
+            set_setting('smtp_pass', mail_secret_seal($newPass));
+        } elseif ($clear) {
+            set_setting('smtp_pass', '');
+        }
+        json_out(['ok' => true, 'mail' => mail_settings()]);
 
     case 'list':
         json_out(folder_listing(int_param('folder')));

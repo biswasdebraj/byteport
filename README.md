@@ -18,6 +18,7 @@ BytePort runs on a plain Apache + PHP setup (e.g. XAMPP) with SQLite. It has no 
   - SHA-256 checksums
   - a storage meter
   - a QR code for the network address
+  - several administrator accounts, password reset by email link (or from the command line), and SMTP settings with presets for IIT Kharagpur mail, Gmail, Microsoft 365, Yahoo and Zoho
 - **Friendly downloads:** clean links (`/dl/<id>/<filename>`) that work with `wget` and `curl`. HTTP Range support allows resuming and video seeking. QR codes help phones.
 - **Theme:** Auto (light by day, dark at night), Light or Dark.
 - **Responsive:** works on phones, and still works with no internet access (the icon font falls back to text labels).
@@ -30,7 +31,7 @@ cd C:/xampp/htdocs
 git clone https://github.com/biswasdebraj/byteport.git BytePort
 
 # 2. Start Apache, then open the admin panel on the same PC
-#    http://localhost/BytePort/admin/      (set the admin password on first visit)
+#    http://localhost/BytePort/admin/      (create the first admin account on first visit)
 
 # 3. Share the network address shown in the admin panel
 #    http://<this-pc-ip>/BytePort/
@@ -57,10 +58,11 @@ BytePort/
 ├── api.php              Public read-only API: list, search, download, ZIP
 ├── admin/               Admin panel; only reachable from the host PC
 │   ├── index.php
-│   ├── api.php          Uploads, folders, categories, settings (session + CSRF)
+│   ├── api.php          Uploads, folders, categories, settings, accounts, email (session + CSRF)
 │   └── _auth.php
-├── lib/                 bootstrap.php (DB, helpers), layout.php, ZipStream.php
-├── assets/              CSS, JS (common, explorer, public, admin), vendor/qrcode.js
+├── lib/                 bootstrap.php (DB, helpers), layout.php, mail.php, ZipStream.php
+├── tools/               reset-password.php (command line only)
+├── assets/              CSS, JS (common, explorer, public, admin, auth), vendor/qrcode.js
 ├── docs/                Documentation
 └── storage/             Created at runtime: SQLite DB, uploaded files, partial uploads
 ```

@@ -18,7 +18,7 @@ There's no database server, Composer or Node.js to install. The SQLite database 
    ```bash
    git clone https://github.com/biswasdebraj/byteport.git C:/xampp/htdocs/BytePort
    ```
-3. On the same PC, open **http://localhost/BytePort/admin/** and choose an admin password (at least 6 characters).
+3. On the same PC, open **http://localhost/BytePort/admin/** and create the first administrator account (name, user name, email and a password of at least 8 characters). Add more administrators, and set up email for password resets, from the admin panel (see the [admin guide](admin-guide.md)).
 4. The admin panel shows the network address (e.g. `http://10.0.0.5/BytePort/`), with a copy button and a QR code. Share it with your users.
 
 On Linux, give the web-server user write access to the project so it can create `storage/`:
@@ -58,7 +58,8 @@ max_execution_time = 300     ; ZIP downloads and checksum jobs lift this themsel
 
 Everything that changes at runtime lives in `storage/`:
 
-- `byteport.sqlite`: folders, file details, categories, settings and the admin password hash
+- `byteport.sqlite`: folders, file details, categories, settings, administrator accounts (password hashes) and the encrypted SMTP password
+- `mail.key`: the key for the SMTP password (without it, enter the SMTP password again)
 - `files/`: the uploaded files, under random names
 - `chunks/`: partial uploads (safe to delete when no upload is running)
 
@@ -75,7 +76,7 @@ git pull
 
 ## Reset
 
-To start over, including the admin password: stop Apache, delete `storage/byteport.sqlite*` and the contents of `storage/files/`, then start Apache again.
+If you only forgot a password, see *Forgotten password* in the [admin guide](admin-guide.md). To start over completely, including the administrator accounts: stop Apache, delete `storage/byteport.sqlite*` and the contents of `storage/files/`, then start Apache again.
 
 ## Troubleshooting
 

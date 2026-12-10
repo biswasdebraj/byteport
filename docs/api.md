@@ -35,7 +35,16 @@ curl -o pick.zip -d "files=12,13&folders=4" "http://10.0.0.5/BytePort/zip/select
 
 ## Admin (`admin/api`), host PC only
 
-`setup` (first password) and `login` take `password` and start a session. Every other action needs:
+Without a session (POST only):
+
+| Action | Fields | Notes |
+|---|---|---|
+| `setup` | `name`, `username`, `email`, `password` | Creates the first account; refused once one exists |
+| `login` | `who` (user name or email), `password` | |
+| `forgot` | `who` | Emails a one-hour reset link if the account has an email address. 409 if email is off |
+| `reset` | `token`, `password` | Uses a reset or invitation link and signs in |
+
+Every other action needs:
 
 - the `BYTEPORT_ADMIN` session cookie
 - the `POST` method
@@ -43,7 +52,9 @@ curl -o pick.zip -d "files=12,13&folders=4" "http://10.0.0.5/BytePort/zip/select
 
 | Group | Actions |
 |---|---|
-| Session | `logout`, `password` (`current`, `password`) |
+| Own account | `me`, `account_save` (`name`, `username`, `email`), `password` (`current`, `password`), `logout` |
+| Administrators | `admins`, `admin_add` (`name`, `username`, `email`, `mode` = `password` with `password`, or `invite`), `admin_update` (`id`, `name`, `username`, `email`), `admin_password` (`id`, `password`), `admin_send_link` (`id`), `admin_delete` (`id`) |
+| Email | `mail_get`, `mail_save` and `mail_test` (`method` = `off`/`smtp`/`mail`, `preset`, `host`, `port`, `secure` = `tls`/`ssl`/`none`, `user`, `pass` (empty keeps the saved one), `clear_pass`, `from`, `from_name`, `verify`; `mail_test` also `to`) |
 | Browse | `list`, `tree`, `stats` |
 | Upload | `upload_status`, `upload_chunk` (raw body, `key`, `offset`), `upload_finish` (`key`, `size`, `name`, `folder`), `upload_cancel` |
 | Folders and files | `mkdir`, `ensure_path`, `rename`, `describe`, `move`, `delete` |

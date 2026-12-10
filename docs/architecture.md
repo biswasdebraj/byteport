@@ -8,12 +8,15 @@ BytePort is plain PHP + SQLite + vanilla JavaScript. Every page is a PHP file th
 |---|---|
 | `lib/bootstrap.php` | Constants, the SQLite connection and schema migrations, settings, folder/file helpers (`folder_listing`, `folder_tree`, `folder_summary`, `file_row`), icon lists, `send_file()` with Range support |
 | `lib/layout.php` | Shared HTML: `<head>` (theme before first paint, icon font), admin masthead, notice banner, footer |
+| `lib/mail.php` | Email settings and presets, the SMTP password's encryption, `send_mail()` and a small SMTP client (STARTTLS, SSL/TLS, AUTH PLAIN/LOGIN) |
 | `lib/ZipStream.php` | Streams uncompressed ZIP/ZIP64 archives with an exact `Content-Length`, with no temp files and no ZipArchive |
 | `index.php`, `api.php` | Public page and public read-only API |
-| `admin/_auth.php` | Local-only check, session cookie (`BYTEPORT_ADMIN`, HttpOnly, SameSite=Strict), password hashing |
+| `admin/_auth.php` | Local-only check, session cookie (`BYTEPORT_ADMIN`, HttpOnly, SameSite=Strict), accounts, sessions, reset and invitation links |
+| `tools/reset-password.php` | Command-line password reset (CLI only; `tools/` is denied to the web) |
 | `admin/index.php`, `admin/api.php` | Admin page and admin API (session + `X-CSRF` header on every POST) |
 | `assets/common.js` | `BP` helpers: fetch, toasts, modals, menus (with submenus), file-type table, icons, preview, QR, theme |
 | `assets/explorer.js` | `BP.Explorer(root, options)`: the reusable Explorer component |
+| `assets/auth.js` | The sign-in screens: first account, sign-in, forgot password, new password |
 | `assets/public.js`, `assets/admin.js` | Set up the Explorer with commands for each audience. `admin.js` also holds the dialogs, category editor and upload engine. |
 | `assets/app.css`, `explorer.css`, `admin.css` | Base and theme variables, Explorer layout, admin-only styles |
 
@@ -24,7 +27,9 @@ folders    id, parent_id, name, description, category_id, created_at, updated_at
            (id 0 is the root, "Home")
 files      id, folder_id, name, stored, size, mime, description, sha256, downloads, created_at
 categories id, name, icon, sort
-settings   key, value      (site texts, admin password hash, migration flags)
+admins     id, name, username, email, password, created_at, last_login,
+           reset_hash, reset_expires, reset_sent_at
+settings   key, value      (site texts, email settings, migration flags)
 ```
 
 Uploaded files are stored as `storage/files/<random>` and the real names are kept in the database. Renaming and moving therefore only touch the database, and odd file names are never a problem on disk.
@@ -54,3 +59,10 @@ Resuming is automatic: the same file sent to the same folder has the same key.
 - Every download URL ends in the file's name, because a browser's save dialog (and `wget`/`curl`) falls back to the last part of the URL. `dl/<id>/<name>` is rewritten to `api.php?a=download&id=<id>`; `zip/<id>` redirects to `zip/<id>/<Folder name>.zip`; the selection ZIP posts to `zip/selected/<name>.zip`. The real file name, sent in `Content-Disposition`, comes from the database.
 - `send_file()` handles `Range` requests (resume, video seeking), and the download counter goes up once per download.
 - `zip` and `zip_sel` stream a ZIP of a folder, or of any selection of files and folders, with unique entry names.
+
+## Accounts and sessions
+
+- Passwords are stored with `password_hash()`. An account invited by email has an empty password until the link is used.
+- The session holds the account id and a fingerprint of its password hash. Changing a password, or removing the account, therefore signs out its other sessions; one's own password change keeps the current session.
+- Reset and invitation links carry a random 48-hex-digit token; only its SHA-256 is stored. A link works once (1 hour for a reset, 7 days for an invitation) and is cleared when any new password is set. The reset page sends `Referrer-Policy: no-referrer`.
+- *Forgot password* answers the same whether or not the account exists and sends at most one email per account per minute.

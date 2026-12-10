@@ -92,6 +92,29 @@ function db(): PDO
         }
         $pdo->exec("INSERT OR REPLACE INTO settings(key, value) VALUES('categories_seeded', '1')");
     }
+    // administrator accounts (all equal); reset_* hold a pending password-reset link
+    $pdo->exec("CREATE TABLE IF NOT EXISTS admins (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        name          TEXT    NOT NULL,
+        username      TEXT    NOT NULL UNIQUE COLLATE NOCASE,
+        email         TEXT    NOT NULL DEFAULT '',
+        password      TEXT    NOT NULL,
+        created_at    INTEGER NOT NULL,
+        last_login    INTEGER NOT NULL DEFAULT 0,
+        reset_hash    TEXT    NOT NULL DEFAULT '',
+        reset_expires INTEGER NOT NULL DEFAULT 0,
+        reset_sent_at INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_admins_email ON admins(email COLLATE NOCASE) WHERE email <> '';");
+    // the single password of earlier versions becomes the account "admin"
+    $old = $pdo->query("SELECT value FROM settings WHERE key = 'admin_password'")->fetchColumn();
+    if ($old !== false) {
+        if (!$pdo->query('SELECT COUNT(*) FROM admins')->fetchColumn()) {
+            $pdo->prepare("INSERT INTO admins(name, username, password, created_at) VALUES('Administrator', 'admin', ?, ?)")
+                ->execute([$old, time()]);
+        }
+        $pdo->exec("DELETE FROM settings WHERE key = 'admin_password'");
+    }
     if (!$pdo->query("SELECT value FROM settings WHERE key = 'categories_seeded_v2'")->fetchColumn()) {
         $pdo->prepare('INSERT OR IGNORE INTO categories(name, icon, created_at) VALUES(?, ?, ?)')
             ->execute(['Documents & Manuals', 'menu_book', time()]);
@@ -160,6 +183,7 @@ function ui_icons(): array
         'drive_folder_upload', 'drive_file_rename_outline', 'drive_file_move', 'delete', 'edit', 'edit_note',
         'sell', 'add', 'key', 'logout', 'hard_drive', 'folder_open', 'draft', 'install_desktop', 'android',
         'html', 'audio_file', 'album', 'notes', 'workspaces', 'block', 'warning', 'download', 'category', 'apps',
+        'person', 'account_circle', 'more_vert', 'person_add', 'person_remove', 'forward_to_inbox', 'send',
     ];
 }
 

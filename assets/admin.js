@@ -27,10 +27,11 @@
     ['public-link', 'external', 'Public site', 'Open the public site'],
     ['btn-categories', 'folder', 'Categories', 'Manage categories (names and icons)'],
     ['btn-settings', 'gear', 'Site settings', 'Site settings'],
-    ['btn-password', 'key', 'Password', 'Change password'],
-    ['btn-logout', 'logout', 'Log out', 'Log out'],
+    ['btn-admins', 'users', 'Admins', 'Administrator accounts'],
+    ['btn-mail', 'mail', 'Email', 'Email (SMTP) settings, used for password-reset links and invitations'],
+    ['btn-account', 'user', CFG.me.name, `Signed in as ${CFG.me.username}`],
   ];
-  head.forEach(([id, ic, label, title]) => { $(id).innerHTML = `${icon(ic)} <span class="hide-sm">${label}</span>`; $(id).title = title; });
+  head.forEach(([id, ic, label, title]) => { $(id).innerHTML = `${icon(ic)} <span class="hide-sm">${esc(label)}</span>`; $(id).title = title; });
   $('up-close').innerHTML = icon('close');
 
   // ---------- dialogs ----------
@@ -576,21 +577,282 @@
       .observe(document.body, { childList: true, subtree: true });
   };
 
-  $('btn-password').onclick = () => formDialog({
-    title: 'Change password',
-    fields: `<div class="field"><label for="p0">Current password</label><input id="p0" type="password" required autocomplete="current-password"></div>
-             <div class="field"><label for="p1">New password</label><input id="p1" type="password" minlength="6" required autocomplete="new-password"></div>
-             <div class="field"><label for="p2">Repeat new password</label><input id="p2" type="password" minlength="6" required autocomplete="new-password"></div>`,
-    submit: 'Change password',
-    onSubmit: async (f) => {
-      const v = (id) => f.querySelector(id).value;
-      if (v('#p1') !== v('#p2')) throw new Error('The new passwords do not match.');
-      await api('password', { current: v('#p0'), password: v('#p1') });
-      BP.toast('Password changed');
-    },
-  });
+  // =====================================================================
+  // Accounts: own account menu, administrators, email (SMTP) settings
+  // =====================================================================
+  const MIN = CFG.minPassword || 8;
+  const pwFields = (label = 'Password') => `
+    <div class="field"><label for="np1">${label}</label><input id="np1" type="password" minlength="${MIN}" required autocomplete="new-password">
+      <div class="help">At least ${MIN} characters.</div></div>
+    <div class="field"><label for="np2">Repeat ${label.toLowerCase()}</label><input id="np2" type="password" minlength="${MIN}" required autocomplete="new-password"></div>`;
+  const readPw = (f) => {
+    const a = f.querySelector('#np1').value, b = f.querySelector('#np2').value;
+    if (a !== b) throw new Error('The passwords do not match.');
+    return a;
+  };
+  const idFields = (a = {}) => `
+    <div class="field"><label for="a-name">Name</label><input id="a-name" required maxlength="80" value="${esc(a.name || '')}" autocomplete="off"></div>
+    <div class="field"><label for="a-user">User name</label><input id="a-user" required maxlength="32" pattern="[A-Za-z0-9._\\-]{3,32}" value="${esc(a.username || '')}" autocomplete="off">
+      <div class="help">Used to sign in, along with the email address. 3 to 32 letters, digits, dots, dashes or underscores.</div></div>
+    <div class="field"><label for="a-email">Email <span class="opt">(for password reset)</span></label><input id="a-email" type="email" maxlength="160" value="${esc(a.email || '')}" autocomplete="off"></div>`;
+  const readId = (f) => ({ name: f.querySelector('#a-name').value, username: f.querySelector('#a-user').value, email: f.querySelector('#a-email').value });
 
-  $('btn-logout').onclick = async () => { await api('logout'); location.reload(); };
+  function setMe(me) {
+    CFG.me = me;
+    $('btn-account').innerHTML = `${icon('user')} <span class="hide-sm">${esc(me.name)}</span>`;
+    $('btn-account').title = `Signed in as ${me.username}`;
+  }
+
+  function myAccount() {
+    formDialog({
+      title: 'My account',
+      fields: idFields(CFG.me) + (CFG.me.email ? '' : '<p class="note warn">Add an email address so you can reset your password if you forget it.</p>'),
+      submit: 'Save',
+      onSubmit: async (f) => {
+        const d = await api('account_save', readId(f));
+        setMe(d.me);
+        BP.toast('Account saved');
+      },
+    });
+  }
+
+  function changePassword() {
+    formDialog({
+      title: 'Change password',
+      fields: `<div class="field"><label for="p0">Current password</label><input id="p0" type="password" required autocomplete="current-password"></div>
+               ${pwFields('New password')}`,
+      submit: 'Change password',
+      onSubmit: async (f) => {
+        await api('password', { current: f.querySelector('#p0').value, password: readPw(f) });
+        BP.toast('Password changed. Your other sign-ins are signed out.');
+      },
+    });
+  }
+
+  $('btn-account').onclick = (e) => BP.menu([
+    { heading: `${CFG.me.name} (${CFG.me.username})` },
+    { label: 'My account…', icon: 'person', run: myAccount },
+    { label: 'Change password…', icon: 'key', run: changePassword },
+    { sep: true },
+    { label: 'Log out', icon: 'logout', run: async () => { await api('logout'); location.reload(); } },
+  ], null, { anchor: e.currentTarget });
+
+  if (!CFG.me.email && !sessionStorage.getItem('bp-noemail')) {
+    sessionStorage.setItem('bp-noemail', '1');
+    setTimeout(() => BP.toast('Tip: add your email in My account, so you can reset a forgotten password.'), 1200);
+  }
+
+  // ---------- administrators ----------
+  $('btn-admins').onclick = async () => {
+    const m = BP.modal({
+      title: 'Administrators',
+      cls: 'medium',
+      body: '<p class="help admins-help">Every administrator can upload, manage files and settings, and add or remove other administrators. The admin panel opens only on this computer.</p><ul class="admin-list"><li class="help">Loading…</li></ul>',
+      foot: `<span class="summary" data-sum style="margin-right:auto"></span>
+             <button class="btn" data-close>Close</button>
+             <button class="btn primary" data-add>${msi('person_add')}Add administrator</button>`,
+    });
+    let state = null;
+    const list = m.querySelector('.admin-list');
+
+    async function load() {
+      state = await api('admins');
+      m.querySelector('[data-sum]').textContent = plural(state.admins.length, 'administrator');
+      list.innerHTML = state.admins.map((a) => {
+        const you = a.id === state.me;
+        const seen = a.invited ? 'Invitation sent, not accepted yet' : a.last_login ? `Last signed in ${BP.dateTime(a.last_login)}` : 'Never signed in';
+        return `<li data-id="${a.id}">
+          <span class="adm-ico">${msi(you ? 'account_circle' : 'person')}</span>
+          <span class="adm-main">
+            <strong>${esc(a.name)}</strong>${you ? ' <span class="tag">You</span>' : ''}${a.invited ? ' <span class="tag warn">Invited</span>' : ''}
+            <span class="adm-sub">${esc(a.username)} · ${a.email ? esc(a.email) : '<em>no email</em>'}</span>
+            <span class="adm-sub">${esc(seen)}</span>
+          </span>
+          <button class="btn icon-btn" data-more title="Actions for ${esc(a.name)}" aria-haspopup="menu">${msi('more_vert')}</button>
+        </li>`;
+      }).join('');
+    }
+
+    list.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-more]');
+      if (!btn) return;
+      const a = state.admins.find((x) => x.id === +btn.closest('li').dataset.id);
+      const you = a.id === state.me;
+      BP.menu([
+        { label: 'Edit…', icon: 'edit', run: () => (you ? myAccount() : editAdmin(a)) },
+        you ? { label: 'Change password…', icon: 'key', run: changePassword }
+            : { label: 'Set a new password…', icon: 'key', run: () => setPassword(a) },
+        { label: a.invited ? 'Resend invitation' : 'Email a reset link', icon: 'forward_to_inbox',
+          hidden: you, disabled: !state.mail_ready || !a.email, run: () => sendLink(a) },
+        { sep: true },
+        { label: 'Remove…', icon: 'person_remove', danger: true, hidden: you, run: () => removeAdmin(a) },
+      ], null, { anchor: btn });
+    });
+
+    function editAdmin(a) {
+      formDialog({
+        title: `Edit ${a.name}`,
+        fields: idFields(a),
+        submit: 'Save',
+        onSubmit: async (f) => { await api('admin_update', { id: a.id, ...readId(f) }); BP.toast('Saved'); load(); },
+      });
+    }
+
+    function setPassword(a) {
+      formDialog({
+        title: `New password for ${a.name}`,
+        fields: `<p class="help">Tell ${esc(a.name)} the new password yourself. Any sign-in of theirs that is open is signed out.</p>${pwFields('New password')}`,
+        submit: 'Set password',
+        onSubmit: async (f) => { await api('admin_password', { id: a.id, password: readPw(f) }); BP.toast('Password set'); load(); },
+      });
+    }
+
+    async function sendLink(a) {
+      try {
+        await api('admin_send_link', { id: a.id });
+        BP.toast(`Link sent to ${a.email}`);
+        load();
+      } catch (err) { BP.toast(err.message); }
+    }
+
+    function removeAdmin(a) {
+      formDialog({
+        title: 'Remove administrator',
+        fields: `<p>Remove <strong>${esc(a.name)}</strong> (${esc(a.username)})? They will no longer be able to sign in. Files and folders are not affected.</p>`,
+        submit: 'Remove', danger: true,
+        onSubmit: async () => { await api('admin_delete', { id: a.id }); BP.toast(`${a.name} removed`); load(); },
+      });
+    }
+
+    m.querySelector('[data-add]').onclick = () => {
+      const mailOk = state?.mail_ready;
+      const d = formDialog({
+        title: 'Add administrator',
+        fields: `${idFields()}
+          <fieldset class="field choice">
+            <legend>Password</legend>
+            <label class="check"><input type="radio" name="pwmode" value="password" checked> Set a password now and tell them</label>
+            <label class="check ${mailOk ? '' : 'off'}"><input type="radio" name="pwmode" value="invite" ${mailOk ? '' : 'disabled'}>
+              Email them an invitation to choose their own${mailOk ? '' : ' <span class="opt">(set up Email first)</span>'}</label>
+          </fieldset>
+          <div data-pw>${pwFields()}</div>`,
+        submit: 'Add administrator',
+        onSubmit: async (f) => {
+          const mode = f.querySelector('[name=pwmode]:checked').value;
+          const data = { ...readId(f), mode };
+          if (mode === 'password') data.password = readPw(f);
+          else if (!data.email) throw new Error('Enter the email address to send the invitation to.');
+          await api('admin_add', data);
+          BP.toast(mode === 'invite' ? `Invitation sent to ${data.email}` : `${data.name} added`);
+          load();
+        },
+      });
+      const pw = d.querySelector('[data-pw]');
+      d.querySelectorAll('[name=pwmode]').forEach((r) => r.addEventListener('change', () => {
+        const on = d.querySelector('[name=pwmode]:checked').value === 'password';
+        pw.hidden = !on;
+        pw.querySelectorAll('input').forEach((i) => { i.disabled = !on; });
+      }));
+    };
+
+    try { await load(); } catch (err) { list.innerHTML = `<li class="error-text">${esc(err.message)}</li>`; }
+  };
+
+  // ---------- email (SMTP) ----------
+  $('btn-mail').onclick = async () => {
+    const { mail: s, presets, me } = await api('mail_get');
+    const opt = (v, label, cur) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(label)}</option>`;
+    const m = formDialog({
+      title: 'Email settings',
+      cls: 'medium',
+      fields: `
+        <p class="help">Used to send password-reset links and invitations to administrators.</p>
+        <fieldset class="field choice">
+          <legend>How to send</legend>
+          <label class="check"><input type="radio" name="method" value="smtp" ${s.method === 'smtp' ? 'checked' : ''}> Through an SMTP server <span class="opt">(recommended)</span></label>
+          <label class="check"><input type="radio" name="method" value="mail" ${s.method === 'mail' ? 'checked' : ''}> PHP's built-in mail() <span class="opt">(uses the SMTP server set in php.ini)</span></label>
+          <label class="check"><input type="radio" name="method" value="off" ${s.method === 'off' ? 'checked' : ''}> Off <span class="opt">(passwords can then only be reset by another administrator or on the command line)</span></label>
+        </fieldset>
+        <div class="smtp-box" data-smtp>
+          <div class="field"><label for="m-preset">Mail service</label>
+            <select id="m-preset">${Object.entries(presets).map(([k, p]) => opt(k, p.label, s.preset)).join('')}</select>
+            <div class="help" data-preset-help></div></div>
+          <div class="grid-3">
+            <div class="field span-2"><label for="m-host">SMTP server</label><input id="m-host" value="${esc(s.host)}" placeholder="smtp.example.com" autocomplete="off" spellcheck="false"></div>
+            <div class="field"><label for="m-port">Port</label><input id="m-port" type="number" min="1" max="65535" value="${s.port || 587}"></div>
+          </div>
+          <div class="field"><label for="m-secure">Encryption</label>
+            <select id="m-secure">${opt('tls', 'STARTTLS (usually port 587)', s.secure)}${opt('ssl', 'SSL/TLS (usually port 465)', s.secure)}${opt('none', 'None (usually port 25; internal servers only)', s.secure)}</select></div>
+          <div class="grid-2">
+            <div class="field"><label for="m-user">User name</label><input id="m-user" value="${esc(s.user)}" placeholder="name@iitkgp.ac.in" autocomplete="off" spellcheck="false">
+              <div class="help">Leave empty if the server needs no sign-in.</div></div>
+            <div class="field"><label for="m-pass">Password</label><input id="m-pass" type="password" autocomplete="new-password" placeholder="${s.has_pass ? 'Saved. Type to replace it' : ''}">
+              ${s.has_pass ? '<label class="check small"><input type="checkbox" id="m-clear"> Remove the saved password</label>' : '<div class="help">Stored encrypted; it is never shown again.</div>'}</div>
+          </div>
+          <label class="check"><input type="checkbox" id="m-verify" ${s.verify ? 'checked' : ''}> Verify the server certificate <span class="opt">(untick only for a trusted internal server with its own certificate)</span></label>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="m-from">"From" address</label><input id="m-from" type="email" value="${esc(s.from)}" placeholder="Same as the user name" autocomplete="off"></div>
+          <div class="field"><label for="m-fromname">"From" name</label><input id="m-fromname" maxlength="120" value="${esc(s.from_name)}" placeholder="${esc(CFG.title)}"></div>
+        </div>
+        <div class="field test-row"><label for="m-to">Send a test email to</label>
+          <div class="inline"><input id="m-to" type="email" value="${esc(me.email)}" placeholder="you@example.com">
+            <button type="button" class="btn" data-test>${msi('send')}Send test</button></div>
+          <div class="help" data-test-out></div></div>`,
+      submit: 'Save settings',
+      onSubmit: async (f) => {
+        await api('mail_save', read(f));
+        CFG.mailReady = f.querySelector('[name=method]:checked').value !== 'off';
+        BP.toast('Email settings saved');
+      },
+    });
+    const q = (sel) => m.querySelector(sel);
+    function read(f = m) {
+      return {
+        method: f.querySelector('[name=method]:checked')?.value || 'off',
+        preset: q('#m-preset').value, host: q('#m-host').value.trim(), port: q('#m-port').value,
+        secure: q('#m-secure').value, user: q('#m-user').value.trim(), pass: q('#m-pass').value,
+        clear_pass: q('#m-clear')?.checked ? '1' : '0', verify: q('#m-verify').checked ? '1' : '0',
+        from: q('#m-from').value.trim(), from_name: q('#m-fromname').value.trim(),
+      };
+    }
+    const showHelp = () => { q('[data-preset-help]').textContent = presets[q('#m-preset').value]?.help || ''; };
+    const syncMethod = () => {
+      const smtp = q('[name=method]:checked')?.value === 'smtp';
+      q('[data-smtp]').hidden = !smtp;
+    };
+    q('#m-preset').addEventListener('change', () => {
+      const p = presets[q('#m-preset').value];
+      if (p.host) { q('#m-host').value = p.host; q('#m-port').value = p.port; q('#m-secure').value = p.secure; }
+      showHelp();
+      (p.host ? q('#m-user') : q('#m-host')).focus();
+    });
+    // editing the server by hand makes it "Other server" unless it still matches the preset
+    ['#m-host', '#m-port', '#m-secure'].forEach((sel) => q(sel).addEventListener('change', () => {
+      const p = presets[q('#m-preset').value];
+      if (p.host && (q('#m-host').value.trim() !== p.host || +q('#m-port').value !== p.port || q('#m-secure').value !== p.secure)) {
+        q('#m-preset').value = 'custom'; showHelp();
+      }
+    }));
+    // the usual port follows the encryption, unless a non-standard port was typed
+    q('#m-secure').addEventListener('change', () => {
+      if (['25', '465', '587', ''].includes(q('#m-port').value)) q('#m-port').value = { tls: 587, ssl: 465, none: 25 }[q('#m-secure').value];
+    });
+    m.querySelectorAll('[name=method]').forEach((r) => r.addEventListener('change', syncMethod));
+    q('[data-test]').onclick = async () => {
+      const out = q('[data-test-out]'), btn = q('[data-test]');
+      out.className = 'help'; out.textContent = 'Sending…';
+      btn.disabled = true;
+      try {
+        await api('mail_test', { ...read(), to: q('#m-to').value.trim() });
+        out.className = 'help ok-text'; out.textContent = `Sent. Check the inbox (and spam folder) of ${q('#m-to').value.trim()}. Remember to save the settings.`;
+      } catch (err) {
+        out.className = 'help error-text'; out.textContent = err.message;
+      } finally { btn.disabled = false; }
+    };
+    showHelp();
+    syncMethod();
+  };
 
   // ---------- stats (navigation-pane footer, like a drive in Explorer) ----------
   async function loadStats() {
