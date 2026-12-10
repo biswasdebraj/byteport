@@ -50,6 +50,7 @@ Resuming is automatic: the same file sent to the same folder has the same key.
 
 ## Downloads
 
-- `dl/<id>/<name>` is rewritten to `api.php?a=download&id=<id>`. The name in the URL is for `wget`/`curl` only; the real name comes from the database.
+- No address shows `.php`: `api` is served by `api.php`, `admin/api` by `admin/api.php`, and a GET for any `x.php` (or `index.php`) redirects to the clean URL. POSTs are rewritten, never redirected, so they keep their body.
+- Every download URL ends in the file's name, because a browser's save dialog (and `wget`/`curl`) falls back to the last part of the URL. `dl/<id>/<name>` is rewritten to `api.php?a=download&id=<id>`; `zip/<id>` redirects to `zip/<id>/<Folder name>.zip`; the selection ZIP posts to `zip/selected/<name>.zip`. The real file name, sent in `Content-Disposition`, comes from the database.
 - `send_file()` handles `Range` requests (resume, video seeking), and the download counter goes up once per download.
 - `zip` and `zip_sel` stream a ZIP of a folder, or of any selection of files and folders, with unique entry names.

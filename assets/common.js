@@ -231,7 +231,10 @@
   BP.zipDownload = (items, base = '') => {
     const form = document.createElement('form');
     form.method = 'post';
-    form.action = `${base}api.php?a=zip_sel`;
+    // the ZIP's name sits in the URL so every browser's save dialog shows it, not "api"
+    const t = new Date(), p2 = (n) => String(n).padStart(2, '0');
+    const stamp = `${t.getFullYear()}${p2(t.getMonth() + 1)}${p2(t.getDate())}-${p2(t.getHours())}${p2(t.getMinutes())}${p2(t.getSeconds())}`;
+    form.action = `${base}zip/selected/IITKGP-selected-${stamp}.zip`;
     for (const [name, type] of [['files', 'file'], ['folders', 'folder']]) {
       const inp = document.createElement('input');
       inp.type = 'hidden';
@@ -356,7 +359,7 @@
   // ---------- preview ----------
   // base: URL prefix of the public api (differs between / and /admin/)
   BP.preview = (file, base) => {
-    const raw = `${base}api.php?a=raw&id=${file.id}`;
+    const raw = `${base}api?a=raw&id=${file.id}`;
     const dl = base + BP.dlPath(file);
     let body = '';
     let bodyCls = 'media';

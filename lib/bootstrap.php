@@ -294,7 +294,7 @@ function site_logo_file(): ?array
 function logo_url(string $base, bool $onDark = false): ?string
 {
     if (site_logo_file()) {
-        return $base . 'api.php?a=logo&v=' . rawurlencode((string)setting('site_logo_v', '1'));
+        return $base . 'api?a=logo&v=' . rawurlencode((string)setting('site_logo_v', '1'));
     }
     $f = $onDark ? 'iit-logo-white.png' : 'iit-logo.svg';
     return is_file(BP_ROOT . '/assets/img/' . $f) ? $base . 'assets/img/' . $f : null;

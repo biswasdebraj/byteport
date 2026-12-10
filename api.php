@@ -84,13 +84,20 @@ switch ($action) {
             http_response_code(404);
             exit('Folder not found.');
         }
+        $zipName = ($folderId === 0 ? 'IITKGP ' . site()['title'] : $folder['name']) . '.zip';
+        if (!param('named')) {
+            // Put the name in the URL itself, so every browser's save dialog shows it.
+            $base = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
+            header('Location: ' . $base . '/zip/' . $folderId . '/' . rawurlencode($zipName), true, 302);
+            exit;
+        }
         $zip = new SelectionZip();
         $zip->addFolder($folderId, '');
         if ($zip->count === 0) {
             http_response_code(404);
             exit('This folder has no files.');
         }
-        $zip->send(($folderId === 0 ? 'IITKGP ' . site()['title'] : $folder['name']) . '.zip');
+        $zip->send($zipName);
         exit;
 
     case 'zip_sel':
@@ -116,7 +123,12 @@ switch ($action) {
             http_response_code(404);
             exit('Nothing to download.');
         }
-        $zip->send('IITKGP-selected-' . date('Ymd-His') . '.zip');
+        // The page names the ZIP in the URL (zip/selected/<name>.zip); accept only that shape.
+        $name = (string)param('name', '');
+        if (!preg_match('/^IITKGP-selected-\d{8}-\d{6}\.zip$/', $name)) {
+            $name = 'IITKGP-selected-' . date('Ymd-His') . '.zip';
+        }
+        $zip->send($name);
         exit;
 
     case 'logo':

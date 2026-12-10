@@ -50,7 +50,7 @@ max_execution_time = 300     ; ZIP downloads and checksum jobs lift this themsel
 
 | Path | Who can reach it |
 |---|---|
-| `/BytePort/` and `api.php` | Everyone on the network (read-only) |
+| `/BytePort/` and `api` | Everyone on the network (read-only) |
 | `/BytePort/admin/` | Only the host PC (`Require local` in `admin/.htaccess`, plus a PHP check) |
 | `storage/`, `lib/`, `docs/`, `.git/`, `*.md` | Nobody (blocked by `.htaccess`) |
 

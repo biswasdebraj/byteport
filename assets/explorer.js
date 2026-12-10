@@ -391,7 +391,7 @@
         return `<span class="xi-folder">${BP.folderSvg()}${c && big ? `<span class="xi-badge" title="${esc(c.name)}">${msi(c.icon)}</span>` : ''}</span>`;
       }
       if (big && it.d.kind === 'image' && it.size <= THUMB_MAX) {
-        return `<span class="xi-thumb"><img src="${o.base}api.php?a=raw&id=${it.id}" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.parentNode.classList.add('broken')">${BP.fileIcon(it.name)}</span>`;
+        return `<span class="xi-thumb"><img src="${o.base}api?a=raw&id=${it.id}" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.parentNode.classList.add('broken')">${BP.fileIcon(it.name)}</span>`;
       }
       return BP.fileIcon(it.name);
     }
@@ -521,7 +521,7 @@
         const it = items[0], d = it.d;
         const prop = (k, v) => v === '' || v === null || v === undefined ? '' : `<dt>${k}</dt><dd>${v}</dd>`;
         const preview = it.type === 'file' && d.kind === 'image' && it.size <= THUMB_MAX
-          ? `<div class="xpn-preview img"><img src="${o.base}api.php?a=raw&id=${it.id}" alt=""></div>`
+          ? `<div class="xpn-preview img"><img src="${o.base}api?a=raw&id=${it.id}" alt=""></div>`
           : `<div class="xpn-preview">${iconFor(it, true)}</div>`;
         const cat = it.type === 'folder' ? catById(d.category_id) : null;
         html = `${preview}<h3 class="xpn-title">${esc(it.name)}</h3><div class="xpn-type">${esc(it.typeLabel)}</div>

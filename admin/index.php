@@ -43,7 +43,7 @@ layout_head($site['title'] . ' · Admin', '../', $v, ['assets/explorer.css', 'as
         err.textContent = 'The passwords do not match.';
         return;
       }
-      const r = await fetch('api.php?a=' + form.dataset.mode, { method: 'POST', body: new URLSearchParams({ password: pw }) });
+      const r = await fetch('api?a=' + form.dataset.mode, { method: 'POST', body: new URLSearchParams({ password: pw }) });
       const d = await r.json().catch(() => ({}));
       if (r.ok) location.reload();
       else err.textContent = d.error || 'Something went wrong.';

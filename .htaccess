@@ -4,8 +4,34 @@ RewriteEngine On
 RewriteRule (^|/)\.git(/|$) - [F,L]
 RewriteRule ^docs(/|$) - [F,L]
 
-# Clean direct-download links: dl/<id>/<filename>  (wget/curl get the right name)
+# BASE = the URL path this folder is served at (e.g. /BytePort/), so nothing is hard-coded
+RewriteCond $0#%{REQUEST_URI} ^([^#]*)#(.*)\1$
+RewriteRule ^.*$ - [E=BASE:%2]
+
+# No ".php" in any address: a typed or old link to x.php (or index.php) goes to the clean URL.
+# GET/HEAD only, so a POST never loses its body to a redirect.
+RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+RewriteCond %{THE_REQUEST} \s[^?\s]*\.php[\s?]
+RewriteRule ^(.*/)?index\.php$ %{ENV:BASE}$1 [R=302,L]
+RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+RewriteCond %{THE_REQUEST} \s[^?\s]*\.php[\s?]
+RewriteRule ^(.+)\.php$ %{ENV:BASE}$1 [R=302,L]
+
+# Clean direct-download links: dl/<id>/<filename>. The name in the path is what a
+# browser's save dialog, wget and curl fall back to, so every download URL ends in it.
 RewriteRule ^dl/(\d+)(/.*)?$ api.php?a=download&id=$1 [L,QSA]
+
+# ZIP of a folder: zip/<id> redirects to zip/<id>/<Folder name>.zip
+RewriteRule ^zip/(\d+)/?$ api.php?a=zip&folder=$1 [L,QSA]
+RewriteRule ^zip/(\d+)/.+$ api.php?a=zip&folder=$1&named=1 [L,QSA]
+# ZIP of a selection (POST): zip/selected/<name>.zip
+RewriteRule ^zip/selected/(.+)$ api.php?a=zip_sel&name=$1 [B,L,QSA]
+
+# Extensionless PHP: api -> api.php, admin/api -> admin/api.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME}.php -f
+RewriteRule ^(.+)$ $1.php [L]
 
 # Project files are not for visitors
 <FilesMatch "(\.md|^LICENSE|^\.git.*)$">

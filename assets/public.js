@@ -15,7 +15,7 @@
       // nothing selected: the whole folder (or the whole repository at Home)
       const id = xp.folderId();
       if (id === null) return;
-      location.href = `api.php?a=zip&folder=${id}`;
+      location.href = `zip/${id}`;
       return BP.toast('Your ZIP download is starting…');
     }
     const f = singleFile(items);
@@ -60,10 +60,10 @@
     commands,
     enterMulti: 'download',
     api: {
-      list: (id) => BP.getJSON(`api.php?a=list&folder=${id}`),
-      tree: () => BP.getJSON('api.php?a=tree'),
-      recent: () => BP.getJSON('api.php?a=recent'),
-      search: (q, folder) => BP.getJSON(`api.php?a=search&folder=${folder}&q=${encodeURIComponent(q)}`),
+      list: (id) => BP.getJSON(`api?a=list&folder=${id}`),
+      tree: () => BP.getJSON('api?a=tree'),
+      recent: () => BP.getJSON('api?a=recent'),
+      search: (q, folder) => BP.getJSON(`api?a=search&folder=${folder}&q=${encodeURIComponent(q)}`),
     },
     openLabel: (it) => it.d.kind !== 'none' ? 'Open preview' : 'Download',
     openFile: (it) => {

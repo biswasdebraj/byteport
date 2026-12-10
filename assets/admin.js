@@ -11,7 +11,7 @@
 
   // ---------- API ----------
   async function api(action, params = {}) {
-    const r = await fetch(`api.php?a=${action}`, {
+    const r = await fetch(`api?a=${action}`, {
       method: 'POST',
       headers: { 'X-CSRF': CFG.csrf },
       body: new URLSearchParams(params),
@@ -420,7 +420,7 @@
   // ---------- site settings / password / logout ----------
   // logo: uploaded straight away (multipart), independent of the Save button
   async function logoRequest(action, body) {
-    const r = await fetch(`api.php?a=${action}`, { method: 'POST', headers: { 'X-CSRF': CFG.csrf }, body });
+    const r = await fetch(`api?a=${action}`, { method: 'POST', headers: { 'X-CSRF': CFG.csrf }, body });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || r.statusText);
     return d;
@@ -690,8 +690,8 @@
     api: {
       list: (id) => api('list', { folder: id }),
       tree: () => api('tree'),
-      recent: () => BP.getJSON(`${PUBLIC}api.php?a=recent`),
-      search: (q, folder) => BP.getJSON(`${PUBLIC}api.php?a=search&folder=${folder}&q=${encodeURIComponent(q)}`),
+      recent: () => BP.getJSON(`${PUBLIC}api?a=recent`),
+      search: (q, folder) => BP.getJSON(`${PUBLIC}api?a=search&folder=${folder}&q=${encodeURIComponent(q)}`),
     },
     openLabel: (it) => it.d.kind !== 'none' ? 'Preview' : 'Properties',
     openFile: (it) => it.d.kind !== 'none' ? BP.preview(it.d, PUBLIC) : fileDialog(it),
@@ -778,7 +778,7 @@
   function sendChunk(key, offset, blob, onProgress) {
     return new Promise((resolve, reject) => {
       xhr = new XMLHttpRequest();
-      xhr.open('POST', `api.php?a=upload_chunk&key=${key}&offset=${offset}`);
+      xhr.open('POST', `api?a=upload_chunk&key=${key}&offset=${offset}`);
       xhr.setRequestHeader('X-CSRF', CFG.csrf);
       xhr.setRequestHeader('Content-Type', 'application/octet-stream');
       xhr.upload.onprogress = (e) => onProgress(e.loaded);
